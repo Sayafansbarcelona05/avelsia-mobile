@@ -1,0 +1,375 @@
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import type { PosisiAset } from "../../lib/aset";
+import { buatFormatUang } from "../../lib/format";
+import { C } from "../dashboard/panel-kartu";
+
+const uang = buatFormatUang("IDR");
+
+export const URUTAN = [
+  "idx_stock",
+  "us_stock",
+  "mutual_fund",
+  "bond",
+  "crypto",
+  "gold",
+];
+
+// Warna per kelas aset
+export const WARNA_KELAS: Record<string, string> = {
+  idx_stock: C.aqua,
+  us_stock: C.lilac,
+  mutual_fund: C.snow,
+  bond: C.mist,
+  crypto: "#8B7FC7",
+  gold: C.brand,
+};
+
+/* ---------- Format angka (id-ID, tanpa Intl supaya aman di Hermes) ---------- */
+
+const titik = (bulat: string) => bulat.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+function angka(n: number, maxDesimal: number) {
+  const [b, d = ""] = n.toFixed(maxDesimal).split(".");
+  const desimal = d.replace(/0+$/, "");
+  return desimal ? `${titik(b)},${desimal}` : titik(b);
+}
+
+function teksHarga(n: number, mata: string) {
+  // Harga besar (mis. Bitcoin) tanpa desimal supaya tidak bising
+  const desimal = n < 1 ? 8 : n >= 1000 ? 0 : 2;
+  return mata === "USD" ? `US$${angka(n, desimal)}` : `Rp ${angka(n, desimal)}`;
+}
+
+const teksPersen = (n: number) =>
+  `${Math.abs(n).toFixed(1).replace(".", ",")}%`;
+const tanda = (n: number) => (n >= 0 ? "+" : "−");
+
+export function lalu(iso: string | null) {
+  if (!iso) return "";
+  const m = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)
+  );
+  if (m < 1) return "baru saja";
+  if (m < 60) return `${m} mnt lalu`;
+  if (m < 1440) return `${Math.floor(m / 60)} jam lalu`;
+  return `${Math.floor(m / 1440)} hari lalu`;
+}
+
+/* ---------- Grafik mini ---------- */
+
+function Mini({
+  seri,
+  warna,
+  id,
+}: {
+  seri: number[];
+  warna: string;
+  id: string;
+}) {
+  if (seri.length < 2) return null;
+  const L = 92;
+  const T = 38;
+  const min = Math.min(...seri);
+  const rentang = Math.max(...seri) - min || 1;
+  const garis = seri
+    .map((v, i) => {
+      const x = (i / (seri.length - 1)) * L;
+      const y = T - 3 - ((v - min) / rentang) * (T - 8);
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const area = `${garis} L${L} ${T} L0 ${T} Z`;
+  return (
+    <Svg width={L} height={T}>
+      <Defs>
+        <LinearGradient id={`g-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={warna} stopOpacity={0.3} />
+          <Stop offset="1" stopColor={warna} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Path d={area} fill={`url(#g-${id})`} />
+      <Path
+        d={garis}
+        fill="none"
+        stroke={warna}
+        strokeWidth={1.7}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/* ---------- Kartu satu aset ---------- */
+
+function KartuAset({ p }: { p: PosisiAset }) {
+  const wk = WARNA_KELAS[p.kelas] ?? C.mist;
+  const inisial = (p.ticker ?? p.nama).slice(0, 2).toUpperCase();
+  const untung = p.untungIdr;
+  const warnaUntung = untung !== null && untung < 0 ? C.lilac : C.aqua;
+  const naikSeri =
+    p.seri.length > 1 ? p.seri[p.seri.length - 1] >= p.seri[0] : true;
+  const kapan = lalu(p.hargaDiperbarui);
+
+  return (
+    <View style={s.kartu}>
+      {/* Baris 1: identitas dan nilai */}
+      <View style={s.baris}>
+        <View style={[s.avatar, { backgroundColor: `${wk}26` }]}>
+          <Text style={[s.teksAvatar, { color: wk }]}>{inisial}</Text>
+        </View>
+
+        <View style={s.tengah}>
+          <View style={s.barisNama}>
+            <Text style={s.nama} numberOfLines={1}>
+              {p.nama}
+            </Text>
+            {p.ticker ? (
+              <View style={s.lencana}>
+                <Text style={s.teksLencana}>{p.ticker}</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={s.kecil} numberOfLines={1}>
+            {angka(p.jumlah, 8)} {p.satuan ?? ""}
+          </Text>
+        </View>
+
+        <View style={s.kanan}>
+          {p.nilaiIdr !== null ? (
+            <Text style={s.nilai}>{uang(p.nilaiIdr)}</Text>
+          ) : (
+            <Text style={s.kecil}>Belum dinilai</Text>
+          )}
+          {untung !== null ? (
+            <Text style={[s.untung, { color: warnaUntung }]}>
+              {tanda(untung)}
+              {uang(Math.abs(untung))}
+              {p.persenUntung !== null
+                ? ` · ${teksPersen(p.persenUntung)}`
+                : ""}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      <View style={s.garis} />
+
+      {/* Baris 2: harga dan grafik */}
+      <View style={s.baris}>
+        <View style={{ flex: 1, gap: 5 }}>
+          <Text style={s.kecil}>Harga{kapan ? ` · ${kapan}` : ""}</Text>
+          {p.harga !== null ? (
+            <Text style={s.harga} numberOfLines={1}>
+              {teksHarga(p.harga, p.mata)}
+            </Text>
+          ) : (
+            <Text style={s.kecil}>Harga belum diisi</Text>
+          )}
+          {p.perubahanHari !== null ? (
+            <View style={s.barisChip}>
+              <View style={s.chip}>
+                <Text
+                  style={[
+                    s.teksChip,
+                    { color: p.perubahanHari >= 0 ? C.aqua : C.lilac },
+                  ]}
+                >
+                  {p.perubahanHari >= 0 ? "▲" : "▼"}{" "}
+                  {teksPersen(p.perubahanHari)}
+                </Text>
+              </View>
+              <Text style={s.kecil}>hari ini</Text>
+            </View>
+          ) : null}
+        </View>
+        <Mini seri={p.seri} warna={naikSeri ? C.aqua : C.lilac} id={p.id} />
+      </View>
+    </View>
+  );
+}
+
+/* ---------- Panel: tab filter + label kelas ---------- */
+
+export default function DaftarAset({ posisi }: { posisi: PosisiAset[] }) {
+  const [pilih, setPilih] = useState("semua");
+
+  const kelompok: { kelas: string; label: string; daftar: PosisiAset[] }[] = [];
+  for (const p of posisi) {
+    let k = kelompok.find((x) => x.kelas === p.kelas);
+    if (!k) {
+      k = { kelas: p.kelas, label: p.label, daftar: [] };
+      kelompok.push(k);
+    }
+    k.daftar.push(p);
+  }
+  kelompok.sort((a, b) => URUTAN.indexOf(a.kelas) - URUTAN.indexOf(b.kelas));
+
+  const aktif =
+    pilih === "semua" || kelompok.some((k) => k.kelas === pilih)
+      ? pilih
+      : "semua";
+  const tampil =
+    aktif === "semua" ? kelompok : kelompok.filter((k) => k.kelas === aktif);
+
+  const tab = [
+    { kunci: "semua", label: "Semua", jumlah: posisi.length },
+    ...kelompok.map((k) => ({
+      kunci: k.kelas,
+      label: k.label,
+      jumlah: k.daftar.length,
+    })),
+  ];
+
+  return (
+    <View style={s.panel}>
+      <View style={s.barisJudul}>
+        <Text style={s.judul}>Aset Terlacak</Text>
+        <View style={s.pil}>
+          <Text style={s.teksPil}>{posisi.length} aset</Text>
+        </View>
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8 }}
+      >
+        {tab.map((t) => {
+          const hidup = t.kunci === aktif;
+          return (
+            <Pressable
+              key={t.kunci}
+              onPress={() => setPilih(t.kunci)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: hidup }}
+              style={[s.tab, hidup ? s.tabAktif : null]}
+            >
+              <Text style={[s.teksTab, hidup ? s.teksTabAktif : null]}>
+                {t.label}
+              </Text>
+              <Text style={[s.jumlahTab, hidup ? s.teksTabAktif : null]}>
+                {t.jumlah}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {tampil.map((k) => {
+        const total = k.daftar.reduce((n, p) => n + (p.nilaiIdr ?? 0), 0);
+        const wk = WARNA_KELAS[k.kelas] ?? C.mist;
+        return (
+          <View key={k.kelas} style={{ gap: 10 }}>
+            <View style={s.kepala}>
+              <View style={[s.titik, { backgroundColor: wk }]} />
+              <Text style={s.namaKelas}>{k.label}</Text>
+              <Text style={s.kecil}>{k.daftar.length}</Text>
+              <View style={{ flex: 1 }} />
+              <Text style={s.totalKelas}>{uang(total)}</Text>
+            </View>
+            {k.daftar.map((p) => (
+              <KartuAset key={p.id} p={p} />
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  panel: {
+    padding: 16,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: C.surface,
+    gap: 18,
+  },
+  barisJudul: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  judul: { fontSize: 16, fontWeight: "600", color: C.snow },
+  pil: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: C.line,
+  },
+  teksPil: { fontSize: 12, color: C.mist },
+  tab: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: C.line,
+  },
+  tabAktif: { backgroundColor: C.aqua, borderColor: C.aqua },
+  teksTab: { fontSize: 13, fontWeight: "600", color: C.mist },
+  jumlahTab: { fontSize: 11, color: C.mist },
+  teksTabAktif: { color: C.ink },
+
+  // Label kelas: ringan, tanpa kotak
+  kepala: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 4,
+  },
+  titik: { width: 8, height: 8, borderRadius: 4 },
+  namaKelas: { fontSize: 13, fontWeight: "600", color: C.mist },
+  totalKelas: { fontSize: 13, fontWeight: "600", color: C.snow },
+
+  // Kartu aset
+  kartu: {
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: "rgba(8,11,22,0.5)",
+    gap: 12,
+  },
+  baris: { flexDirection: "row", alignItems: "center", gap: 12 },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  teksAvatar: { fontSize: 13, fontWeight: "700" },
+  tengah: { flex: 1, gap: 3 },
+  barisNama: { flexDirection: "row", alignItems: "center", gap: 6 },
+  nama: { flexShrink: 1, fontSize: 15, fontWeight: "600", color: C.snow },
+  lencana: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: "rgba(255,255,255,0.07)",
+  },
+  teksLencana: { fontSize: 10, fontWeight: "700", color: C.mist },
+  kecil: { fontSize: 12, color: C.mist },
+  kanan: { alignItems: "flex-end", gap: 3 },
+  nilai: { fontSize: 16, fontWeight: "700", color: C.snow },
+  untung: { fontSize: 12, fontWeight: "600" },
+  garis: { height: 1, backgroundColor: C.line },
+  harga: { fontSize: 16, fontWeight: "700", color: C.snow },
+  barisChip: { flexDirection: "row", alignItems: "center", gap: 8 },
+  chip: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.06)",
+  },
+  teksChip: { fontSize: 11, fontWeight: "600" },
+});

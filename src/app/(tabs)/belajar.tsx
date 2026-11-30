@@ -190,7 +190,7 @@ export default function Belajar() {
       }
     >
       <View style={s.kepalaHalaman}>
-        <View style={{ flex: 1 }}>
+        <View>
           <Text style={s.judul}>Belajar</Text>
           <Text style={s.redup}>
             Susun tujuan belajar, pecah jadi topik, lalu catat sesinya.
@@ -559,8 +559,6 @@ const s = StyleSheet.create({
   teksTombolUlang: { fontSize: 14, fontWeight: "600", color: C.ink },
 
   kepalaHalaman: {
-    flexDirection: "row",
-    alignItems: "flex-start",
     gap: 12,
   },
   tombolTambah: {
@@ -570,7 +568,7 @@ const s = StyleSheet.create({
     backgroundColor: C.aqua,
   },
   teksTombolTambah: { fontSize: 13, fontWeight: "600", color: C.ink },
-  kolomTombol: { gap: 8, alignItems: "flex-end" },
+  kolomTombol: { flexDirection: "row", gap: 8, alignItems: "center" },
   tombolAi: {
     paddingHorizontal: 16,
     paddingVertical: 10,
