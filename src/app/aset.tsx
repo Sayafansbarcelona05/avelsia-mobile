@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -28,6 +28,7 @@ import { toast, WadahToast } from "../components/toast";
 import { useAset } from "../lib/aset";
 import { hapusTransaksi } from "../lib/aset-aksi";
 import { buatFormatUang } from "../lib/format";
+import { ambilKursPasar, kursBasi } from "../lib/kurs";
 import { usePrivasi } from "../lib/privasi";
 
 const formatRp = buatFormatUang("IDR");
@@ -57,6 +58,30 @@ export default function Aset() {
       muat();
     }, [muat])
   );
+
+  // Kurs otomatis: kalau lebih dari 60 menit, ambil dari pasar lewat web
+  const [kursMemuat, setKursMemuat] = useState(false);
+  const [kursGagal, setKursGagal] = useState(false);
+  const kursJalan = useRef(false);
+
+  async function perbaruiKurs() {
+    if (kursJalan.current) return;
+    kursJalan.current = true;
+    setKursMemuat(true);
+    setKursGagal(false);
+    const h = await ambilKursPasar();
+    kursJalan.current = false;
+    setKursMemuat(false);
+    if (h.ok) muat();
+    else setKursGagal(true);
+  }
+
+  const adaData = data !== null;
+  const kursTerakhir = data?.kursDiperbarui ?? null;
+  useEffect(() => {
+    if (adaData && kursBasi(kursTerakhir)) perbaruiKurs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adaData, kursTerakhir]);
 
   function kembali() {
     if (router.canGoBack()) router.back();
@@ -175,13 +200,24 @@ export default function Aset() {
                 <Text style={s.kecil}>· harga terakhir {lalu(terbaru)}</Text>
               </View>
             ) : null}
-            {data.kurs ? (
-              <Text style={s.kecil}>
-                1 USD = {formatRp(data.kurs)}
-                {data.kursDiperbarui
-                  ? ` · diperbarui ${lalu(data.kursDiperbarui)}`
-                  : ""}
-              </Text>
+            {data.kurs || kursMemuat || kursGagal ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+                <Text style={s.kecil}>
+                  {data.kurs ? `1 USD = ${formatRp(data.kurs)}` : "Kurs USD"}
+                  {data.kursDiperbarui
+                    ? ` · diperbarui ${lalu(data.kursDiperbarui)}`
+                    : ""}
+                  {kursMemuat ? " · memperbarui…" : ""}
+                  {kursGagal ? " · gagal memperbarui. " : ""}
+                </Text>
+                {kursGagal ? (
+                  <Pressable onPress={perbaruiKurs} hitSlop={8}>
+                    <Text style={[s.kecil, { textDecorationLine: "underline" }]}>
+                      Coba lagi
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             ) : null}
             <Text style={s.judul}>Tabungan & Aset</Text>
             <Text style={s.redup}>
