@@ -200,6 +200,56 @@ export async function hapusTransaksi(tradeId: string): Promise<HasilAset> {
   return { ok: true, pesan: "Transaksi dihapus." };
 }
 
+export async function ubahAset(
+  asetId: string,
+  kelas: string,
+  nama: string,
+  ticker: string
+): Promise<HasilAset> {
+  const info = INFO_BELI[kelas];
+  if (!info) return gagal("Jenis aset tidak valid.");
+
+  const n = nama.trim();
+  const t = ticker.trim().toUpperCase();
+  if (n.length < 1 || n.length > 80) {
+    return gagal("Nama aset harus 1 sampai 80 karakter.");
+  }
+  if (info.pakaiTicker && t && !/^[A-Za-z0-9.\-]{1,20}$/.test(t)) {
+    return gagal("Kode hanya boleh huruf, angka, titik, atau strip (maks. 20).");
+  }
+
+  const { error } = await supabase.rpc("ubah_aset", {
+    p_asset_id: asetId,
+    p_name: n,
+    p_ticker: info.pakaiTicker ? t || null : null,
+  });
+  if (error) {
+    console.warn("ubahAset gagal:", error.message);
+    return { ok: false, pesan: pesanDb(error, "Perubahan gagal disimpan. Coba lagi.") };
+  }
+  return { ok: true, pesan: "Aset diperbarui." };
+}
+
+export async function perbaruiHarga(
+  asetId: string,
+  harga: string
+): Promise<HasilAset> {
+  const h = keRaw(harga);
+  if (!DESIMAL.test(h) || Number(h) <= 0) {
+    return gagal("Harga harus lebih dari 0.");
+  }
+
+  const { error } = await supabase.rpc("perbarui_harga_aset", {
+    p_asset_id: asetId,
+    p_price: h,
+  });
+  if (error) {
+    console.warn("perbaruiHarga gagal:", error.message);
+    return { ok: false, pesan: pesanDb(error, "Harga gagal diperbarui. Coba lagi.") };
+  }
+  return { ok: true, pesan: "Harga diperbarui." };
+}
+
 /* ---------- Beli aset ---------- */
 
 export const URUTAN_KELAS = [

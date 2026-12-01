@@ -20,6 +20,7 @@ import DaftarAset, { lalu } from "../components/aset/daftar-aset";
 import FormBeliAset from "../components/aset/form-beli-aset";
 import GrafikNilai from "../components/aset/grafik-nilai";
 import { C } from "../components/dashboard/panel-kartu";
+import IkonMata from "../components/ikon-mata";
 import DialogHapus, {
   type TargetHapus,
 } from "../components/keuangan/dialog-hapus";
@@ -27,8 +28,10 @@ import { toast, WadahToast } from "../components/toast";
 import { useAset } from "../lib/aset";
 import { hapusTransaksi } from "../lib/aset-aksi";
 import { buatFormatUang } from "../lib/format";
+import { usePrivasi } from "../lib/privasi";
 
-const uang = buatFormatUang("IDR");
+const formatRp = buatFormatUang("IDR");
+const TOPENG = "Rp ••••••••";
 const tanda = (n: number) => (n >= 0 ? "+" : "−");
 const persen2 = (n: number) =>
   `${Math.abs(n).toFixed(2).replace(".", ",")}%`;
@@ -36,6 +39,8 @@ const persen2 = (n: number) =>
 export default function Aset() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { sembunyi, ganti } = usePrivasi();
+  const uang = (n: number) => (sembunyi ? TOPENG : formatRp(n));
   const { data, memuat, menyegarkan, galat, muat, segarkan } = useAset();
   const [beli, setBeli] = useState(false);
   const [targetHapus, setTargetHapus] = useState<TargetHapus | null>(null);
@@ -95,6 +100,15 @@ export default function Aset() {
           >
             <Path d="m15 18-6-6 6-6" />
           </Svg>
+        </Pressable>
+        <Pressable
+          onPress={ganti}
+          accessibilityRole="button"
+          accessibilityLabel={sembunyi ? "Tampilkan nominal" : "Sembunyikan nominal"}
+          style={s.tombolKembali}
+          hitSlop={8}
+        >
+          <IkonMata coret={sembunyi} warna={C.snow} />
         </Pressable>
       </View>
 
@@ -162,7 +176,12 @@ export default function Aset() {
               </View>
             ) : null}
             {data.kurs ? (
-              <Text style={s.kecil}>1 USD = {uang(data.kurs)}</Text>
+              <Text style={s.kecil}>
+                1 USD = {formatRp(data.kurs)}
+                {data.kursDiperbarui
+                  ? ` · diperbarui ${lalu(data.kursDiperbarui)}`
+                  : ""}
+              </Text>
             ) : null}
             <Text style={s.judul}>Tabungan & Aset</Text>
             <Text style={s.redup}>
@@ -279,7 +298,9 @@ const s = StyleSheet.create({
   layar: { flex: 1, backgroundColor: C.ink },
   header: {
     height: 56,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
   },
   tombolKembali: {

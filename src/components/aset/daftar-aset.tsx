@@ -8,14 +8,14 @@ import {
 } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import type { PosisiAset, TransaksiAset } from "../../lib/aset";
-import { hapusTransaksi } from "../../lib/aset-aksi";
-import { buatFormatUang } from "../../lib/format";
+import { INFO_BELI } from "../../lib/aset-aksi";
+import { usePrivasi, useUangIdr } from "../../lib/privasi";
 import { C } from "../dashboard/panel-kartu";
+import type { TargetHapus } from "../keuangan/dialog-hapus";
+import FormPerbaruiHarga from "./form-perbarui-harga";
 import FormTransaksiAset from "./form-transaksi-aset";
+import FormUbahAset from "./form-ubah-aset";
 import RiwayatAset from "./riwayat-aset";
-
-
-const uang = buatFormatUang("IDR");
 
 export const URUTAN = [
   "idx_stock",
@@ -131,6 +131,12 @@ function KartuAset({
   const [form, setForm] = useState<
     { mode: "jual" } | { mode: "ubah"; t: TransaksiAset } | null
   >(null);
+  const uang = useUangIdr();
+  const { sembunyi } = usePrivasi();
+  const [ubahAset, setUbahAset] = useState(false);
+  const [perbarui, setPerbarui] = useState(false);
+  // Harga manual: hanya aset tanpa kode (harga otomatis butuh kode)
+  const manual = !(INFO_BELI[p.kelas]?.pakaiTicker && p.ticker);
 
   function hapus(t: TransaksiAset) {
     onHapus({
@@ -167,7 +173,7 @@ function KartuAset({
             ) : null}
           </View>
           <Text style={s.kecil} numberOfLines={1}>
-            {angka(p.jumlah, 8)} {p.satuan ?? ""}
+            {sembunyi ? "••••" : angka(p.jumlah, 8)} {p.satuan ?? ""}
           </Text>
         </View>
 
@@ -229,14 +235,34 @@ function KartuAset({
         onHapus={hapus}
       />
 
-      <Pressable
-        onPress={() => setForm({ mode: "jual" })}
-        accessibilityRole="button"
-        accessibilityLabel={`Jual ${p.nama}`}
-        style={s.tombolJual}
-      >
-        <Text style={s.teksTombolJual}>Jual</Text>
-      </Pressable>
+      <View style={s.barisAksi}>
+        <Pressable
+          onPress={() => setForm({ mode: "jual" })}
+          accessibilityRole="button"
+          accessibilityLabel={`Jual ${p.nama}`}
+          style={s.tombolJual}
+        >
+          <Text style={s.teksTombolJual}>Jual</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setUbahAset(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Ubah ${p.nama}`}
+          style={s.tombolJual}
+        >
+          <Text style={s.teksTombolJual}>Ubah</Text>
+        </Pressable>
+        {manual ? (
+          <Pressable
+            onPress={() => setPerbarui(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Perbarui harga ${p.nama}`}
+            style={s.tombolJual}
+          >
+            <Text style={s.teksTombolJual}>Perbarui harga</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {form ? (
         <FormTransaksiAset
@@ -247,6 +273,28 @@ function KartuAset({
           onTutup={() => setForm(null)}
           onSelesai={(pesan) => {
             setForm(null);
+            onBerubah(pesan);
+          }}
+        />
+      ) : null}
+
+      {ubahAset ? (
+        <FormUbahAset
+          p={p}
+          onTutup={() => setUbahAset(false)}
+          onSelesai={(pesan) => {
+            setUbahAset(false);
+            onBerubah(pesan);
+          }}
+        />
+      ) : null}
+
+      {perbarui ? (
+        <FormPerbaruiHarga
+          p={p}
+          onTutup={() => setPerbarui(false)}
+          onSelesai={(pesan) => {
+            setPerbarui(false);
             onBerubah(pesan);
           }}
         />
@@ -271,6 +319,7 @@ export default function DaftarAset({
   onHapus: (t: TargetHapus) => void;
 }) {
   const [pilih, setPilih] = useState("semua");
+  const uang = useUangIdr();
 
   const kelompok: { kelas: string; label: string; daftar: PosisiAset[] }[] = [];
   for (const p of posisi) {
@@ -454,6 +503,7 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)",
   },
   teksChip: { fontSize: 11, fontWeight: "600" },
+  barisAksi: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tombolJual: {
     alignSelf: "flex-start",
     paddingHorizontal: 20,

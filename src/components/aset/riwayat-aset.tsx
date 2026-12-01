@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { PosisiAset, TransaksiAset } from "../../lib/aset";
-import { buatFormatUang } from "../../lib/format";
+import { usePrivasi, useUangIdr } from "../../lib/privasi";
 import { C } from "../dashboard/panel-kartu";
-
-const uang = buatFormatUang("IDR");
 
 const BULAN = [
   "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
@@ -42,6 +40,8 @@ export default function RiwayatAset({
   onHapus: (t: TransaksiAset) => void;
 }) {
   const [buka, setBuka] = useState(false);
+  const uang = useUangIdr();
+  const { sembunyi } = usePrivasi();
   if (daftar.length === 0) return null;
 
   return (
@@ -63,7 +63,11 @@ export default function RiwayatAset({
             <View style={{ gap: 2 }}>
               <Text style={s.kecil}>Harga beli rata-rata</Text>
               <Text style={s.tebal}>
-                {p.hargaRata !== null ? teksMata(p.hargaRata, p.mata) : "-"}
+                {sembunyi
+                  ? "••••••"
+                  : p.hargaRata !== null
+                    ? teksMata(p.hargaRata, p.mata)
+                    : "-"}
               </Text>
             </View>
             <View style={{ gap: 2, alignItems: "flex-end" }}>
@@ -90,13 +94,16 @@ export default function RiwayatAset({
                 </View>
                 <Text style={s.tebal}>
                   {t.mata === "USD"
-                    ? `US$${angka(t.totalAsli, 2)}`
+                    ? sembunyi
+                      ? "US$ ••••••"
+                      : `US$${angka(t.totalAsli, 2)}`
                     : uang(t.totalIdr)}
                 </Text>
               </View>
 
               <Text style={s.kecil}>
-                {angka(t.jumlah, 8)} {"\u00d7"} {teksMata(t.harga, t.mata)}
+                {sembunyi ? "••••" : angka(t.jumlah, 8)} {"\u00d7"}{" "}
+                {teksMata(t.harga, t.mata)}
               </Text>
 
               <View style={s.baris}>

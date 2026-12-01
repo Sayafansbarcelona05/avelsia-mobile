@@ -1,11 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import type { KelasAset } from "../../lib/aset";
-import { buatFormatUang } from "../../lib/format";
+import { useUangIdr } from "../../lib/privasi";
 import { C } from "../dashboard/panel-kartu";
 import { URUTAN, WARNA_KELAS } from "./daftar-aset";
 
-const uang = buatFormatUang("IDR");
 const warna = (k: string) => WARNA_KELAS[k] ?? C.mist;
 const koma = (n: number, d: number) =>
   Math.abs(n).toFixed(d).replace(".", ",");
@@ -93,6 +92,7 @@ function Donat({ kelas }: { kelas: KelasAset[] }) {
 }
 
 export function AlokasiPortofolio({ kelas }: { kelas: KelasAset[] }) {
+  const uang = useUangIdr();
   if (kelas.length === 0) return null;
   const daftar = urut(kelas);
   return (
@@ -130,6 +130,7 @@ export function AlokasiPortofolio({ kelas }: { kelas: KelasAset[] }) {
 /* ---------- Kinerja per Kelas Aset ---------- */
 
 export function KinerjaKelas({ kelas }: { kelas: KelasAset[] }) {
+  const uang = useUangIdr();
   if (kelas.length === 0) return null;
   const daftar = urut(kelas);
   // Semua batang memakai skala yang sama, supaya antar kelas bisa dibandingkan

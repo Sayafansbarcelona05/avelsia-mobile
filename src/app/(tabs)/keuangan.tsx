@@ -1,6 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { C } from "../../components/dashboard/panel-kartu";
+import IkonMata from "../../components/ikon-mata";
 import DialogHapus, {
   type TargetHapus,
 } from "../../components/keuangan/dialog-hapus";
@@ -34,10 +34,10 @@ import {
   type HasilKeuangan,
   type MasukanTransaksi,
 } from "../../lib/keuangan-aksi";
+import { usePrivasi } from "../../lib/privasi";
 
 const KELUAR = "#FF7A8A";
 const WARNA_BAGIAN = { dompet: C.brand, tabungan: C.aqua, investasi: C.lilac };
-const KUNCI_PRIVASI = "keuangan-sembunyi";
 const IKON_ARSIP = "M4 7h16v3H4zM6 10v8a2 2 0 002 2h8a2 2 0 002-2v-8M10 14h4";
 
 // Jalur ikon sama dengan web
@@ -71,33 +71,6 @@ function Ikon({
       strokeLinejoin="round"
     >
       <Path d={d} />
-    </Svg>
-  );
-}
-
-function IkonMata({ coret, warna }: { coret: boolean; warna: string }) {
-  return (
-    <Svg
-      width={16}
-      height={16}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={warna}
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {coret ? (
-        <>
-          <Path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-          <Path d="M1 1l22 22" />
-        </>
-      ) : (
-        <>
-          <Path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-          <Circle cx={12} cy={12} r={3} />
-        </>
-      )}
     </Svg>
   );
 }
@@ -197,22 +170,6 @@ function topengUntuk(mata: string) {
   if (mata === "IDR") return "Rp ••••••••";
   if (mata === "USD") return "$ ••••••••";
   return "••••••••";
-}
-
-// Mode privasi: tersimpan di HP (di web tersimpan di kuki)
-function usePrivasi() {
-  const [sembunyi, setSembunyi] = useState(false);
-  useEffect(() => {
-    AsyncStorage.getItem(KUNCI_PRIVASI)
-      .then((v) => setSembunyi(v === "1"))
-      .catch(() => {});
-  }, []);
-  const ganti = () => {
-    const baru = !sembunyi;
-    setSembunyi(baru);
-    AsyncStorage.setItem(KUNCI_PRIVASI, baru ? "1" : "0").catch(() => {});
-  };
-  return { sembunyi, ganti };
 }
 
 function infoTransaksi(t: Transaksi) {

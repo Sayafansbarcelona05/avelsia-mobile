@@ -1,24 +1,23 @@
 import { useState } from "react";
 import {
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
-    type GestureResponderEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
 } from "react-native";
 import Svg, {
-    Circle,
-    Defs,
-    Line,
-    LinearGradient,
-    Path,
-    Stop,
+  Circle,
+  Defs,
+  Line,
+  LinearGradient,
+  Path,
+  Stop,
 } from "react-native-svg";
 import type { TitikNilai } from "../../lib/aset";
-import { buatFormatUang } from "../../lib/format";
+import { useUangIdr } from "../../lib/privasi";
 import { C } from "../dashboard/panel-kartu";
 
-const uang = buatFormatUang("IDR");
 const TINGGI = 180;
 const PAD = 10;
 
@@ -43,6 +42,7 @@ function tgl(t: string) {
 const tanda = (n: number) => (n >= 0 ? "+" : "\u2212");
 
 export default function GrafikNilai({ data }: { data: TitikNilai[] }) {
+  const uang = useUangIdr();
   const [rentang, setRentang] = useState("1");
   const [lebar, setLebar] = useState(0);
   const [aktif, setAktif] = useState<number | null>(null);

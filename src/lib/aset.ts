@@ -52,6 +52,7 @@ export type DataAset = {
   posisi: PosisiAset[];
   kelas: KelasAset[];
   kurs: number | null; // 1 USD dalam rupiah
+  kursDiperbarui: string | null; // waktu kurs terakhir diperbarui (ISO)
   snapshot: TitikNilai[];
   transaksi: Record<string, TransaksiAset[]>; // per asset_id, terbaru di atas
 };
@@ -170,7 +171,7 @@ export function useAset() {
           .order("price_date", { ascending: true }),
         supabase
           .from("user_preferences")
-          .select("usd_idr_rate")
+          .select("usd_idr_rate, usd_idr_rate_updated_at")
           .eq("user_id", idUser)
           .maybeSingle(),
         supabase
@@ -323,6 +324,7 @@ export function useAset() {
         posisi,
         kelas,
         kurs: keAngka(prefDb.data?.usd_idr_rate),
+        kursDiperbarui: prefDb.data?.usd_idr_rate_updated_at ?? null,
         snapshot: (snapDb.data ?? []).map((r) => ({
           tanggal: String(r.snap_date),
           nilai: Number(r.value_idr),
