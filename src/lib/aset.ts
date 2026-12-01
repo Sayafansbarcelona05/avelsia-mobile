@@ -55,6 +55,23 @@ export type DataAset = {
   kursDiperbarui: string | null; // waktu kurs terakhir diperbarui (ISO)
   snapshot: TitikNilai[];
   transaksi: Record<string, TransaksiAset[]>; // per asset_id, terbaru di atas
+  terjual: PosisiTerjual[]; // semua aset yang pernah dijual (qty 0 = sudah habis)
+};
+
+// Satu baris view ringkasan_terealisasi: untung/rugi terealisasi per aset
+export type PosisiTerjual = {
+  id: string;
+  kelas: string;
+  label: string;
+  nama: string;
+  ticker: string | null;
+  mata: string;
+  qty: number; // sisa; 0 berarti sudah habis dijual
+  jumlahJual: number; // berapa kali jual
+  hasilIdr: number;
+  modalIdr: number; // modal yang dilepas
+  plIdr: number;
+  terakhir: string | null; // tanggal jual terakhir
 };
 
 export type TransaksiAset = {
@@ -162,7 +179,12 @@ export function useAset() {
             "asset_id, asset_class, name, ticker, currency, unit_label, quantity, cost_native, cost_idr, avg_cost_native, current_price, price_updated_at, value_idr, unrealized_pl_idr"
           )
           .gt("quantity", 0),
-        supabase.from("ringkasan_terealisasi").select("realized_pl_idr"),
+        supabase
+          .from("ringkasan_terealisasi")
+          .select(
+            "asset_id, asset_class, name, ticker, currency, unit_label, quantity, jumlah_jual, hasil_jual_idr, modal_dilepas_idr, realized_pl_idr, jual_terakhir"
+          )
+          .order("jual_terakhir", { ascending: false }),
         supabase
           .from("asset_price_history")
           .select("asset_id, price_date, price, prev_close")
@@ -325,6 +347,34 @@ export function useAset() {
         kelas,
         kurs: keAngka(prefDb.data?.usd_idr_rate),
         kursDiperbarui: prefDb.data?.usd_idr_rate_updated_at ?? null,
+        terjual: (
+          (jualDb.data ?? []) as unknown as {
+            asset_id: string;
+            asset_class: string;
+            name: string;
+            ticker: string | null;
+            currency: string;
+            quantity: number | string;
+            jumlah_jual: number | string;
+            hasil_jual_idr: number | string;
+            modal_dilepas_idr: number | string;
+            realized_pl_idr: number | string;
+            jual_terakhir: string | null;
+          }[]
+        ).map((r) => ({
+          id: r.asset_id,
+          kelas: r.asset_class,
+          label: labelKelas(r.asset_class),
+          nama: r.name,
+          ticker: r.ticker,
+          mata: r.currency,
+          qty: Number(r.quantity),
+          jumlahJual: Number(r.jumlah_jual),
+          hasilIdr: Number(r.hasil_jual_idr),
+          modalIdr: Number(r.modal_dilepas_idr),
+          plIdr: Number(r.realized_pl_idr),
+          terakhir: r.jual_terakhir,
+        })),
         snapshot: (snapDb.data ?? []).map((r) => ({
           tanggal: String(r.snap_date),
           nilai: Number(r.value_idr),

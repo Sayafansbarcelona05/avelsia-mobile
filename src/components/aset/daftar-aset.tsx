@@ -7,7 +7,11 @@ import {
   View,
 } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
-import type { PosisiAset, TransaksiAset } from "../../lib/aset";
+import type {
+  PosisiAset,
+  PosisiTerjual,
+  TransaksiAset,
+} from "../../lib/aset";
 import { INFO_BELI } from "../../lib/aset-aksi";
 import { usePrivasi, useUangIdr } from "../../lib/privasi";
 import { C } from "../dashboard/panel-kartu";
@@ -303,16 +307,76 @@ function KartuAset({
   );
 }
 
+/* ---------- Kartu aset yang sudah habis dijual ---------- */
+
+const BULAN = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
+function tanggalJual(t: string): string {
+  const [y, m, d] = t.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return t;
+  return `${d} ${BULAN[m - 1]} ${y}`;
+}
+
+function KartuTerjual({ t }: { t: PosisiTerjual }) {
+  const uang = useUangIdr();
+  const wk = WARNA_KELAS[t.kelas] ?? C.mist;
+  const inisial = (t.ticker ?? t.nama).slice(0, 2).toUpperCase();
+  const warna = t.plIdr < 0 ? C.lilac : C.aqua;
+  const persen = t.modalIdr > 0 ? (t.plIdr / t.modalIdr) * 100 : null;
+
+  return (
+    <View style={s.kartu}>
+      <View style={s.baris}>
+        <View style={[s.avatar, { backgroundColor: `${wk}26` }]}>
+          <Text style={[s.teksAvatar, { color: wk }]}>{inisial}</Text>
+        </View>
+
+        <View style={s.tengah}>
+          <View style={s.barisNama}>
+            <Text style={s.nama} numberOfLines={1}>
+              {t.nama}
+            </Text>
+            {t.ticker ? (
+              <View style={s.lencana}>
+                <Text style={s.teksLencana}>{t.ticker}</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={s.kecil} numberOfLines={2}>
+            {t.label} · {t.jumlahJual}× jual
+            {t.terakhir ? ` · terakhir ${tanggalJual(t.terakhir)}` : ""}
+          </Text>
+        </View>
+
+        <View style={s.kanan}>
+          <Text style={s.nilai}>{uang(t.hasilIdr)}</Text>
+          <Text style={s.kecil}>hasil jual</Text>
+          <Text style={[s.untung, { color: warna }]}>
+            {tanda(t.plIdr)}
+            {uang(Math.abs(t.plIdr))}
+            {persen !== null ? ` · ${teksPersen(persen)}` : ""}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 /* ---------- Panel: tab filter + label kelas ---------- */
 
 export default function DaftarAset({
   posisi,
+  terjual,
   transaksi,
   kurs,
   onBerubah,
   onHapus,
 }: {
   posisi: PosisiAset[];
+  terjual: PosisiTerjual[];
   transaksi: Record<string, TransaksiAset[]>;
   kurs: number | null;
   onBerubah: (pesan: string) => void;
@@ -332,12 +396,24 @@ export default function DaftarAset({
   }
   kelompok.sort((a, b) => URUTAN.indexOf(a.kelas) - URUTAN.indexOf(b.kelas));
 
+  // Terjual: tab hanya muncul kalau ada aset yang sudah habis dijual (sama seperti web)
+  const tutup = terjual.filter((t) => t.qty === 0);
+  const plTotal = terjual.reduce((n, t) => n + t.plIdr, 0);
+  const modalLepas = terjual.reduce((n, t) => n + t.modalIdr, 0);
+  const persenTotal = modalLepas > 0 ? (plTotal / modalLepas) * 100 : 0;
+
   const aktif =
-    pilih === "semua" || kelompok.some((k) => k.kelas === pilih)
+    (pilih === "terjual" && tutup.length > 0) ||
+    pilih === "semua" ||
+    kelompok.some((k) => k.kelas === pilih)
       ? pilih
       : "semua";
   const tampil =
-    aktif === "semua" ? kelompok : kelompok.filter((k) => k.kelas === aktif);
+    aktif === "terjual"
+      ? []
+      : aktif === "semua"
+        ? kelompok
+        : kelompok.filter((k) => k.kelas === aktif);
 
   const tab = [
     { kunci: "semua", label: "Semua", jumlah: posisi.length },
@@ -346,6 +422,9 @@ export default function DaftarAset({
       label: k.label,
       jumlah: k.daftar.length,
     })),
+    ...(tutup.length > 0
+      ? [{ kunci: "terjual", label: "Terjual", jumlah: tutup.length }]
+      : []),
   ];
 
   return (
@@ -408,11 +487,46 @@ export default function DaftarAset({
           </View>
         );
       })}
+
+      {aktif === "terjual" ? (
+        <View style={{ gap: 10 }}>
+          <View style={s.totalJual}>
+            <Text style={s.kecil}>
+              Total {plTotal >= 0 ? "untung" : "rugi"} dari penjualan
+            </Text>
+            <Text
+              style={[
+                s.nilaiJual,
+                { color: plTotal >= 0 ? C.aqua : C.lilac },
+              ]}
+            >
+              {tanda(plTotal)}
+              {uang(Math.abs(plTotal))} · {teksPersen(persenTotal)}
+            </Text>
+          </View>
+          {tutup.map((t) => (
+            <KartuTerjual key={t.id} t={t} />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  totalJual: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.line,
+  },
+  nilaiJual: { fontSize: 14, fontWeight: "600" },
   panel: {
     padding: 16,
     borderRadius: 24,

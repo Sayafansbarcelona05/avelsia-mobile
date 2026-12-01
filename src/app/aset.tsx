@@ -315,6 +315,7 @@ export default function Aset() {
               <GrafikNilai data={data.snapshot} />
               <DaftarAset
                 posisi={data.posisi}
+                terjual={data.terjual}
                 transaksi={data.transaksi}
                 kurs={data.kurs}
                 onBerubah={selesai}
