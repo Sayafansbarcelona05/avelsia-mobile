@@ -53,6 +53,21 @@ export type DataAset = {
   kelas: KelasAset[];
   kurs: number | null; // 1 USD dalam rupiah
   snapshot: TitikNilai[];
+  transaksi: Record<string, TransaksiAset[]>; // per asset_id, terbaru di atas
+};
+
+export type TransaksiAset = {
+  id: string;
+  sisi: "beli" | "jual";
+  jumlah: number;
+  harga: number;
+  biaya: number;
+  mata: string;
+  kurs: number | null;
+  totalAsli: number;
+  totalIdr: number;
+  tanggal: string;
+  catatan: string | null;
 };
 
 export type TitikNilai = { tanggal: string; nilai: number; modal: number };
@@ -100,6 +115,21 @@ type BarisPosisi = {
   unrealized_pl_idr: number | string | null;
 };
 
+type BarisTransaksi = {
+  id: string;
+  asset_id: string;
+  side: string;
+  quantity: number | string;
+  price: number | string;
+  fee: number | string | null;
+  currency: string;
+  fx_rate: number | string | null;
+  total_native: number | string;
+  total_idr: number | string;
+  traded_on: string;
+  note: string | null;
+};
+
 type BarisHarga = {
   asset_id: string;
   price_date: string;
@@ -123,7 +153,8 @@ export function useAset() {
     if (!idUser) return;
     const no = ++permintaan.current;
     try {
-      const [posisiDb, jualDb, riwayatDb, prefDb, snapDb] = await Promise.all([
+      const [posisiDb, jualDb, riwayatDb, prefDb, snapDb, tradeDb] =
+        await Promise.all([
         supabase
           .from("portofolio_investasi")
           .select(
@@ -148,6 +179,14 @@ export function useAset() {
           .eq("user_id", idUser)
           .order("snap_date", { ascending: true })
           .limit(800),
+        supabase
+          .from("investment_trades")
+          .select(
+            "id, asset_id, side, quantity, price, fee, currency, fx_rate, total_native, total_idr, traded_on, note"
+          )
+          .eq("user_id", idUser)
+          .order("traded_on", { ascending: false })
+          .order("created_at", { ascending: false }),
       ]);
 
       // Data inti gagal: tampilkan galat, jangan tampilkan angka kosong
@@ -257,6 +296,28 @@ export function useAset() {
         })
         .sort((a, b) => b.nilai - a.nilai);
 
+      /* Riwayat transaksi per aset (kalau gagal, hanya daftar riwayatnya yang kosong) */
+      const transaksi: Record<string, TransaksiAset[]> = {};
+      for (const t of (tradeDb.data ?? []) as BarisTransaksi[]) {
+        const daftar = transaksi[t.asset_id] ?? [];
+        daftar.push({
+          id: t.id,
+          sisi: ["sell", "jual"].includes(String(t.side).toLowerCase())
+            ? "jual"
+            : "beli",
+          jumlah: Number(t.quantity),
+          harga: Number(t.price),
+          biaya: Number(t.fee ?? 0),
+          mata: t.currency,
+          kurs: keAngka(t.fx_rate),
+          totalAsli: Number(t.total_native),
+          totalIdr: Number(t.total_idr),
+          tanggal: t.traded_on,
+          catatan: t.note,
+        });
+        transaksi[t.asset_id] = daftar;
+      }
+
       setData({
         ringkasan,
         posisi,
@@ -267,6 +328,7 @@ export function useAset() {
           nilai: Number(r.value_idr),
           modal: Number(r.cost_idr),
         })),
+        transaksi,
       });
       setGalat(false);
     } catch {

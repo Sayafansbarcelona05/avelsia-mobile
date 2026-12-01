@@ -1,9 +1,19 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
-import type { PosisiAset } from "../../lib/aset";
+import type { PosisiAset, TransaksiAset } from "../../lib/aset";
+import { hapusTransaksi } from "../../lib/aset-aksi";
 import { buatFormatUang } from "../../lib/format";
 import { C } from "../dashboard/panel-kartu";
+import FormTransaksiAset from "./form-transaksi-aset";
+import RiwayatAset from "./riwayat-aset";
+
 
 const uang = buatFormatUang("IDR");
 
@@ -105,7 +115,30 @@ function Mini({
 
 /* ---------- Kartu satu aset ---------- */
 
-function KartuAset({ p }: { p: PosisiAset }) {
+function KartuAset({
+  p,
+  riwayat,
+  kurs,
+  onBerubah,
+  onHapus,
+}: {
+  p: PosisiAset;
+  riwayat: TransaksiAset[];
+  kurs: number | null;
+  onBerubah: (pesan: string) => void;
+  onHapus: (t: TargetHapus) => void;
+}) {
+  const [form, setForm] = useState<
+    { mode: "jual" } | { mode: "ubah"; t: TransaksiAset } | null
+  >(null);
+
+  function hapus(t: TransaksiAset) {
+    onHapus({
+      id: t.id,
+      judul: `${t.sisi === "jual" ? "Jual" : "Beli"} ${p.nama}`,
+      nominal: uang(t.totalIdr),
+    });
+  }
   const wk = WARNA_KELAS[p.kelas] ?? C.mist;
   const inisial = (p.ticker ?? p.nama).slice(0, 2).toUpperCase();
   const untung = p.untungIdr;
@@ -188,13 +221,55 @@ function KartuAset({ p }: { p: PosisiAset }) {
         </View>
         <Mini seri={p.seri} warna={naikSeri ? C.aqua : C.lilac} id={p.id} />
       </View>
+
+      <RiwayatAset
+        p={p}
+        daftar={riwayat}
+        onUbah={(t) => setForm({ mode: "ubah", t })}
+        onHapus={hapus}
+      />
+
+      <Pressable
+        onPress={() => setForm({ mode: "jual" })}
+        accessibilityRole="button"
+        accessibilityLabel={`Jual ${p.nama}`}
+        style={s.tombolJual}
+      >
+        <Text style={s.teksTombolJual}>Jual</Text>
+      </Pressable>
+
+      {form ? (
+        <FormTransaksiAset
+          mode={form.mode}
+          p={p}
+          transaksi={form.mode === "ubah" ? form.t : undefined}
+          kursAcuan={kurs}
+          onTutup={() => setForm(null)}
+          onSelesai={(pesan) => {
+            setForm(null);
+            onBerubah(pesan);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
 /* ---------- Panel: tab filter + label kelas ---------- */
 
-export default function DaftarAset({ posisi }: { posisi: PosisiAset[] }) {
+export default function DaftarAset({
+  posisi,
+  transaksi,
+  kurs,
+  onBerubah,
+  onHapus,
+}: {
+  posisi: PosisiAset[];
+  transaksi: Record<string, TransaksiAset[]>;
+  kurs: number | null;
+  onBerubah: (pesan: string) => void;
+  onHapus: (t: TargetHapus) => void;
+}) {
   const [pilih, setPilih] = useState("semua");
 
   const kelompok: { kelas: string; label: string; daftar: PosisiAset[] }[] = [];
@@ -272,7 +347,14 @@ export default function DaftarAset({ posisi }: { posisi: PosisiAset[] }) {
               <Text style={s.totalKelas}>{uang(total)}</Text>
             </View>
             {k.daftar.map((p) => (
-              <KartuAset key={p.id} p={p} />
+              <KartuAset
+                key={p.id}
+                p={p}
+                riwayat={transaksi[p.id] ?? []}
+                kurs={kurs}
+                onBerubah={onBerubah}
+                onHapus={onHapus}
+              />
             ))}
           </View>
         );
@@ -372,4 +454,15 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)",
   },
   teksChip: { fontSize: 11, fontWeight: "600" },
+  tombolJual: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 20,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: C.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  teksTombolJual: { fontSize: 13, fontWeight: "600", color: C.snow },
 });

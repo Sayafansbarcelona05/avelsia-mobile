@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -17,9 +17,15 @@ import {
   KinerjaKelas,
 } from "../components/aset/alokasi-kinerja";
 import DaftarAset, { lalu } from "../components/aset/daftar-aset";
+import FormBeliAset from "../components/aset/form-beli-aset";
 import GrafikNilai from "../components/aset/grafik-nilai";
 import { C } from "../components/dashboard/panel-kartu";
+import DialogHapus, {
+  type TargetHapus,
+} from "../components/keuangan/dialog-hapus";
+import { toast, WadahToast } from "../components/toast";
 import { useAset } from "../lib/aset";
+import { hapusTransaksi } from "../lib/aset-aksi";
 import { buatFormatUang } from "../lib/format";
 
 const uang = buatFormatUang("IDR");
@@ -31,6 +37,14 @@ export default function Aset() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data, memuat, menyegarkan, galat, muat, segarkan } = useAset();
+  const [beli, setBeli] = useState(false);
+  const [targetHapus, setTargetHapus] = useState<TargetHapus | null>(null);
+
+  // Setelah jual, ubah, atau hapus: muat ulang dan tampilkan pesan sebentar
+  function selesai(pesan: string) {
+    muat();
+    toast.sukses(pesan);
+  }
 
   // Muat ulang setiap layar ini terbuka kembali
   useFocusEffect(
@@ -84,6 +98,34 @@ export default function Aset() {
         </Pressable>
       </View>
 
+      <WadahToast atas={insets.top + 8} />
+
+      <DialogHapus
+        target={targetHapus}
+        onTutup={() => setTargetHapus(null)}
+        onHapus={async (id) => {
+          const h = await hapusTransaksi(id);
+          if (h.ok) selesai(h.pesan);
+          return h;
+        }}
+        tajuk="Yakin ingin menghapus transaksi?"
+        deskripsi={(d) =>
+          `Transaksi "${d.judul}" sebesar ${d.nominal} akan dihapus dan posisi aset dihitung ulang. Tindakan ini tidak bisa dikembalikan.`
+        }
+      />
+
+      {beli && data ? (
+        <FormBeliAset
+          posisi={data.posisi}
+          kursAcuan={data.kurs}
+          onTutup={() => setBeli(false)}
+          onSelesai={(pesan) => {
+            setBeli(false);
+            selesai(pesan);
+          }}
+        />
+      ) : null}
+
       {memuat && !data ? (
         <View style={s.tengah}>
           <ActivityIndicator color={C.aqua} />
@@ -126,6 +168,14 @@ export default function Aset() {
             <Text style={s.redup}>
               Pantau nilai, alokasi, dan untung rugi investasimu.
             </Text>
+            <Pressable
+              onPress={() => setBeli(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Beli aset"
+              style={s.tombolBeli}
+            >
+              <Text style={s.teksTombolBeli}>+ Beli aset</Text>
+            </Pressable>
           </View>
 
           {!adaIsi ? (
@@ -208,7 +258,13 @@ export default function Aset() {
               </LinearGradient>
 
               <GrafikNilai data={data.snapshot} />
-              <DaftarAset posisi={data.posisi} />
+              <DaftarAset
+                posisi={data.posisi}
+                transaksi={data.transaksi}
+                kurs={data.kurs}
+                onBerubah={selesai}
+                onHapus={setTargetHapus}
+              />
               <AlokasiPortofolio kelas={data.kelas} />
               <KinerjaKelas kelas={data.kelas} />
             </>
@@ -237,6 +293,28 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   isi: { paddingHorizontal: 20, paddingTop: 4, gap: 16 },
+  tombolBeli: {
+    alignSelf: "flex-start",
+    marginTop: 6,
+    paddingHorizontal: 18,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: C.aqua,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  teksTombolBeli: { fontSize: 14, fontWeight: "700", color: C.ink },
+  banner: {
+    marginHorizontal: 20,
+    marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.aqua,
+    backgroundColor: C.surface,
+  },
+  teksBanner: { fontSize: 13, fontWeight: "600", color: C.snow },
   tengah: {
     flex: 1,
     alignItems: "center",
