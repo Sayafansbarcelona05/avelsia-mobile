@@ -320,8 +320,55 @@ function tanggalJual(t: string): string {
   return `${d} ${BULAN[m - 1]} ${y}`;
 }
 
-function KartuTerjual({ t }: { t: PosisiTerjual }) {
+// Aset yang sudah habis tidak ada di data.posisi, jadi dibuatkan posisi sederhana
+// untuk RiwayatAset dan form ubah (hargaRata kosong, modal 0, seperti di web)
+function posisiDariTerjual(t: PosisiTerjual): PosisiAset {
+  return {
+    id: t.id,
+    kelas: t.kelas,
+    label: t.label,
+    nama: t.nama,
+    ticker: t.ticker,
+    mata: t.mata,
+    satuan: null,
+    jumlah: 0,
+    modalAsli: 0,
+    modalIdr: 0,
+    hargaRata: null,
+    harga: null,
+    hargaDiperbarui: null,
+    nilaiIdr: null,
+    untungIdr: null,
+    persenUntung: null,
+    perubahanHari: null,
+    seri: [],
+  };
+}
+
+function KartuTerjual({
+  t,
+  riwayat,
+  kurs,
+  onBerubah,
+  onHapus,
+}: {
+  t: PosisiTerjual;
+  riwayat: TransaksiAset[];
+  kurs: number | null;
+  onBerubah: (pesan: string) => void;
+  onHapus: (t: TargetHapus) => void;
+}) {
   const uang = useUangIdr();
+  const p = posisiDariTerjual(t);
+  const [form, setForm] = useState<TransaksiAset | null>(null);
+
+  function hapus(x: TransaksiAset) {
+    onHapus({
+      id: x.id,
+      judul: `${x.sisi === "jual" ? "Jual" : "Beli"} ${t.nama}`,
+      nominal: uang(x.totalIdr),
+    });
+  }
   const wk = WARNA_KELAS[t.kelas] ?? C.mist;
   const inisial = (t.ticker ?? t.nama).slice(0, 2).toUpperCase();
   const warna = t.plIdr < 0 ? C.lilac : C.aqua;
@@ -361,6 +408,27 @@ function KartuTerjual({ t }: { t: PosisiTerjual }) {
           </Text>
         </View>
       </View>
+
+      <RiwayatAset
+        p={p}
+        daftar={riwayat}
+        onUbah={(x) => setForm(x)}
+        onHapus={hapus}
+      />
+
+      {form ? (
+        <FormTransaksiAset
+          mode="ubah"
+          p={p}
+          transaksi={form}
+          kursAcuan={kurs}
+          onTutup={() => setForm(null)}
+          onSelesai={(pesan) => {
+            setForm(null);
+            onBerubah(pesan);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -505,7 +573,14 @@ export default function DaftarAset({
             </Text>
           </View>
           {tutup.map((t) => (
-            <KartuTerjual key={t.id} t={t} />
+            <KartuTerjual
+              key={t.id}
+              t={t}
+              riwayat={transaksi[t.id] ?? []}
+              kurs={kurs}
+              onBerubah={onBerubah}
+              onHapus={onHapus}
+            />
           ))}
         </View>
       ) : null}
