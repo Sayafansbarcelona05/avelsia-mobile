@@ -67,6 +67,7 @@ export type PosisiTerjual = {
   ticker: string | null;
   mata: string;
   qty: number; // sisa; 0 berarti sudah habis dijual
+  satuan: string | null;
   jumlahJual: number; // berapa kali jual
   hasilIdr: number;
   modalIdr: number; // modal yang dilepas
@@ -355,6 +356,7 @@ export function useAset() {
             ticker: string | null;
             currency: string;
             quantity: number | string;
+            unit_label: string | null;
             jumlah_jual: number | string;
             hasil_jual_idr: number | string;
             modal_dilepas_idr: number | string;
@@ -374,6 +376,7 @@ export function useAset() {
           modalIdr: Number(r.modal_dilepas_idr),
           plIdr: Number(r.realized_pl_idr),
           terakhir: r.jual_terakhir,
+          satuan: r.unit_label,
         })),
         snapshot: (snapDb.data ?? []).map((r) => ({
           tanggal: String(r.snap_date),

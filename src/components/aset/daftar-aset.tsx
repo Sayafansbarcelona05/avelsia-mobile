@@ -347,19 +347,23 @@ function posisiDariTerjual(t: PosisiTerjual): PosisiAset {
 
 function KartuTerjual({
   t,
+  asli,
   riwayat,
   kurs,
   onBerubah,
   onHapus,
 }: {
   t: PosisiTerjual;
+  asli?: PosisiAset; // ada kalau asetnya masih punya sisa
   riwayat: TransaksiAset[];
   kurs: number | null;
   onBerubah: (pesan: string) => void;
   onHapus: (t: TargetHapus) => void;
 }) {
   const uang = useUangIdr();
-  const p = posisiDariTerjual(t);
+  const p = posisiDariTerjual(t); // untuk riwayat: tanpa harga rata-rata dan modal
+  const pForm = asli ?? p; // untuk form Ubah: posisi asli kalau masih ada sisa
+  const { sembunyi } = usePrivasi();
   const [form, setForm] = useState<TransaksiAset | null>(null);
 
   function hapus(x: TransaksiAset) {
@@ -394,6 +398,9 @@ function KartuTerjual({
           </View>
           <Text style={s.kecil} numberOfLines={2}>
             {t.label} · {t.jumlahJual}× jual
+            {t.qty > 0
+              ? ` · sisa ${sembunyi ? "••••" : angka(t.qty, 8)}${t.satuan ? ` ${t.satuan}` : ""}`
+              : ""}
             {t.terakhir ? ` · terakhir ${tanggalJual(t.terakhir)}` : ""}
           </Text>
         </View>
@@ -419,7 +426,7 @@ function KartuTerjual({
       {form ? (
         <FormTransaksiAset
           mode="ubah"
-          p={p}
+          p={pForm}
           transaksi={form}
           kursAcuan={kurs}
           onTutup={() => setForm(null)}
@@ -464,8 +471,8 @@ export default function DaftarAset({
   }
   kelompok.sort((a, b) => URUTAN.indexOf(a.kelas) - URUTAN.indexOf(b.kelas));
 
-  // Terjual: tab hanya muncul kalau ada aset yang sudah habis dijual (sama seperti web)
-  const tutup = terjual.filter((t) => t.qty === 0);
+  // Terjual: semua aset yang pernah dijual, termasuk yang baru dijual sebagian (sama seperti web)
+  const tutup = terjual;
   const plTotal = terjual.reduce((n, t) => n + t.plIdr, 0);
   const modalLepas = terjual.reduce((n, t) => n + t.modalIdr, 0);
   const persenTotal = modalLepas > 0 ? (plTotal / modalLepas) * 100 : 0;
@@ -576,6 +583,7 @@ export default function DaftarAset({
             <KartuTerjual
               key={t.id}
               t={t}
+              asli={posisi.find((x) => x.id === t.id)}
               riwayat={transaksi[t.id] ?? []}
               kurs={kurs}
               onBerubah={onBerubah}
