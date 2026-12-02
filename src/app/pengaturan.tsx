@@ -1,15 +1,17 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
-  View,
+  View
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import LembarForm from "../components/aset/lembar-form";
 import { Avatar } from "../components/bar-atas";
 import FormHapusAkun from "../components/pengaturan/form-hapus-akun";
 import FormKataSandi from "../components/pengaturan/form-kata-sandi";
@@ -18,6 +20,7 @@ import FormUsername from "../components/pengaturan/form-username";
 import KartuPerangkat from "../components/pengaturan/kartu-perangkat";
 import { toast, WadahToast } from "../components/toast";
 import { useAuth } from "../lib/auth";
+import { gantiFoto, hapusFotoSaya } from "../lib/foto-aksi";
 import { useProfil } from "../lib/profil";
 import { OPSI_ZONA } from "../lib/profil-aksi";
 
@@ -119,6 +122,8 @@ export default function Pengaturan() {
   const [formZona, setFormZona] = useState(false);
   const [formSandi, setFormSandi] = useState(false);
   const [formHapus, setFormHapus] = useState(false);
+  const [fotoSibuk, setFotoSibuk] = useState(false);
+  const [formHapusFoto, setFormHapusFoto] = useState(false);
 
   const email = session?.user.email ?? "";
   const nama = profil.username || email.split("@")[0] || "Akun saya";
@@ -139,6 +144,23 @@ export default function Pengaturan() {
     : "-";
 
   const bisaGantiSandi = daftarMetode.includes("email");
+
+  async function ubahFoto() {
+    if (fotoSibuk) return;
+    setFotoSibuk(true);
+    try {
+      const h = await gantiFoto();
+      if (!h) return; // dibatalkan di galeri
+      if (h.ok) toast.sukses(h.pesan);
+      else Alert.alert("Foto belum tersimpan", h.pesan);
+    } finally {
+      setFotoSibuk(false);
+    }
+  }
+
+  function hapusFoto() {
+    if (!fotoSibuk) setFormHapusFoto(true);
+  }
 
   function kembali() {
     if (router.canGoBack()) router.back();
@@ -187,6 +209,35 @@ export default function Pengaturan() {
               {email}
             </Text>
           </View>
+        </View>
+
+        <View style={s.barisFoto}>
+          <Pressable
+            onPress={ubahFoto}
+            disabled={fotoSibuk}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              s.tombolUbah,
+              (pressed || fotoSibuk) && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={s.teksUbah}>
+              {fotoSibuk ? "Memproses..." : "Ganti foto"}
+            </Text>
+          </Pressable>
+          {url ? (
+            <Pressable
+              onPress={hapusFoto}
+              disabled={fotoSibuk}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.tombolUbah,
+                (pressed || fotoSibuk) && { opacity: 0.6 },
+              ]}
+            >
+              <Text style={s.teksUbah}>Hapus foto</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <Kartu judul="Akun">
@@ -286,6 +337,22 @@ export default function Pengaturan() {
           }}
         />
       ) : null}
+      {formHapusFoto ? (
+        <LembarForm
+          judul="Hapus foto profil?"
+          labelSimpan="Ya, hapus"
+          onSimpan={hapusFotoSaya}
+          onTutup={() => setFormHapusFoto(false)}
+          onSelesai={(pesan) => {
+            setFormHapusFoto(false);
+            toast.sukses(pesan);
+          }}
+        >
+          <Text style={s.catatan}>
+            Foto profilmu akan dihapus dan diganti inisial.
+          </Text>
+        </LembarForm>
+      ) : null}
       {formHapus ? (
         <FormHapusAkun
           onTutup={() => setFormHapus(false)}
@@ -361,6 +428,7 @@ const s = StyleSheet.create({
   labelBaris: { fontSize: 14, color: MIST },
   nilaiBaris: { flex: 1, textAlign: "right", fontSize: 14, color: SNOW },
   garis: { height: 1, backgroundColor: LINE },
+  barisFoto: { flexDirection: "row", gap: 8 },
   tombolUbah: {
     paddingHorizontal: 12,
     paddingVertical: 5,

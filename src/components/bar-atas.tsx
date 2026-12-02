@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../lib/auth";
-import { supabase } from "../lib/supabase";
+import { useProfil } from "../lib/profil";
 
 const INK = "#080B16";
 const SURFACE = "#0F1527";
@@ -47,38 +47,11 @@ export default function BarAtas() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { session, keluar } = useAuth();
-  const [profil, setProfil] = useState<Profil>({ username: null, avatarUrl: null });
+
+  // Profil dimuat bersama lewat useProfil, jadi ikut berubah setelah
+  // username atau foto diganti di Pengaturan
+  const { profil } = useProfil();
   const [buka, setBuka] = useState(false);
-
-  const idUser = session?.user.id;
-
-  useEffect(() => {
-    if (!idUser) return;
-    let aktif = true;
-    async function muat() {
-      const { data } = await supabase
-        .from("user_preferences")
-        .select("username, avatar_path")
-        .maybeSingle();
-      if (!aktif) return;
-
-      const username = data?.username ?? null;
-      setProfil({ username, avatarUrl: null });
-
-      // Bucket "avatars" privat: minta link sementara (berlaku 1 jam)
-      if (!data?.avatar_path) return;
-      const { data: tanda, error } = await supabase.storage
-        .from("avatars")
-        .createSignedUrl(data.avatar_path, 3600);
-      if (!aktif) return;
-      if (__DEV__ && error) console.log("Avatar:", error.message);
-      if (tanda?.signedUrl) setProfil({ username, avatarUrl: tanda.signedUrl });
-    }
-    muat();
-    return () => {
-      aktif = false;
-    };
-  }, [idUser]);
 
   const nama = profil.username || session?.user.email || "Akun";
   const inisial = nama.charAt(0).toUpperCase();
