@@ -9,6 +9,12 @@ export type Profil = {
   aiAktif: boolean;
 };
 
+// Layar yang memanggil useProfil memuat ulang bersama-sama setelah profil diubah
+const pendengar = new Set<() => void>();
+export function segarkanProfil() {
+  pendengar.forEach((f) => f());
+}
+
 export function useProfil() {
   const { session } = useAuth();
   const idUser = session?.user.id;
@@ -19,6 +25,15 @@ export function useProfil() {
     aiAktif: false,
   });
   const [memuat, setMemuat] = useState(true);
+  const [versi, setVersi] = useState(0);
+
+  useEffect(() => {
+    const f = () => setVersi((v) => v + 1);
+    pendengar.add(f);
+    return () => {
+      pendengar.delete(f);
+    };
+  }, []);
 
   useEffect(() => {
     if (!idUser) return;
@@ -38,7 +53,10 @@ export function useProfil() {
         zona: data?.timezone ?? "Asia/Jakarta",
         aiAktif: data?.ai_enabled === true,
       };
-      setProfil(dasar);
+      setProfil((p) => ({
+        ...dasar,
+        avatarUrl: data?.avatar_path ? p.avatarUrl : null,
+      }));
       setMemuat(false);
 
       // Bucket "avatars" privat: minta link sementara (berlaku 1 jam)
@@ -54,7 +72,7 @@ export function useProfil() {
     return () => {
       aktif = false;
     };
-  }, [idUser]);
+  }, [idUser, versi]);
 
   return { profil, memuat };
 }

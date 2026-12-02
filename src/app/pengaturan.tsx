@@ -1,8 +1,11 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Avatar } from "../components/bar-atas";
+import FormUsername from "../components/pengaturan/form-username";
+import { toast, WadahToast } from "../components/toast";
 import { useAuth } from "../lib/auth";
 import { useProfil } from "../lib/profil";
 
@@ -33,6 +36,34 @@ function Baris({ label, nilai }: { label: string; nilai: string }) {
   );
 }
 
+function BarisUbah({
+  label,
+  nilai,
+  onUbah,
+}: {
+  label: string;
+  nilai: string;
+  onUbah: () => void;
+}) {
+  return (
+    <View style={s.baris}>
+      <Text style={s.labelBaris}>{label}</Text>
+      <Text style={s.nilaiBaris} numberOfLines={1}>
+        {nilai}
+      </Text>
+      <Pressable
+        onPress={onUbah}
+        accessibilityRole="button"
+        accessibilityLabel={`Ubah ${label}`}
+        hitSlop={8}
+        style={s.tombolUbah}
+      >
+        <Text style={s.teksUbah}>Ubah</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Kartu({ judul, children }: { judul: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
@@ -47,6 +78,7 @@ export default function Pengaturan() {
   const insets = useSafeAreaInsets();
   const { session, keluar } = useAuth();
   const { profil } = useProfil();
+  const [formUsername, setFormUsername] = useState(false);
 
   const email = session?.user.email ?? "";
   const nama = profil.username || email.split("@")[0] || "Akun saya";
@@ -114,6 +146,12 @@ export default function Pengaturan() {
         </View>
 
         <Kartu judul="Akun">
+          <BarisUbah
+            label="Username"
+            nilai={profil.username || "Belum diatur"}
+            onUbah={() => setFormUsername(true)}
+          />
+          <View style={s.garis} />
           <Baris label="Email" nilai={email || "-"} />
           <View style={s.garis} />
           <Baris label="Masuk via" nilai={labelMetode} />
@@ -126,14 +164,27 @@ export default function Pengaturan() {
         </Kartu>
 
         <Text style={s.catatan}>
-          Mengubah foto, username, dan preferensi dari HP segera hadir. Untuk
-          sekarang, ubah lewat web.
+          Mengubah foto dan preferensi dari HP segera hadir. Untuk sekarang,
+          ubah lewat web.
         </Text>
 
         <Pressable onPress={keluar} style={s.tombolKeluar}>
           <Text style={s.teksKeluar}>Keluar</Text>
         </Pressable>
       </ScrollView>
+
+      {formUsername && session ? (
+        <FormUsername
+          idUser={session.user.id}
+          usernameAwal={profil.username ?? ""}
+          onTutup={() => setFormUsername(false)}
+          onSelesai={(pesan) => {
+            setFormUsername(false);
+            toast.sukses(pesan);
+          }}
+        />
+      ) : null}
+      <WadahToast atas={insets.top + 8} />
     </View>
   );
 }
@@ -190,6 +241,14 @@ const s = StyleSheet.create({
   labelBaris: { fontSize: 14, color: MIST },
   nilaiBaris: { flex: 1, textAlign: "right", fontSize: 14, color: SNOW },
   garis: { height: 1, backgroundColor: LINE },
+  tombolUbah: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: LINE,
+  },
+  teksUbah: { fontSize: 12, fontWeight: "500", color: AQUA },
   catatan: { fontSize: 12, color: MIST, lineHeight: 18, paddingHorizontal: 4 },
   tombolKeluar: {
     height: 48,
