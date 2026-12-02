@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Avatar } from "../components/bar-atas";
+import FormKataSandi from "../components/pengaturan/form-kata-sandi";
 import { FormAI, FormZona } from "../components/pengaturan/form-preferensi";
 import FormUsername from "../components/pengaturan/form-username";
 import { toast, WadahToast } from "../components/toast";
@@ -114,6 +115,7 @@ export default function Pengaturan() {
   const [formUsername, setFormUsername] = useState(false);
   const [formAI, setFormAI] = useState<boolean | null>(null);
   const [formZona, setFormZona] = useState(false);
+  const [formSandi, setFormSandi] = useState(false);
 
   const email = session?.user.email ?? "";
   const nama = profil.username || email.split("@")[0] || "Akun saya";
@@ -132,6 +134,8 @@ export default function Pengaturan() {
   const labelMetode = daftarMetode.length
     ? daftarMetode.map((m) => NAMA_METODE[m] ?? m).join(" + ")
     : "-";
+
+  const bisaGantiSandi = daftarMetode.includes("email");
 
   function kembali() {
     if (router.canGoBack()) router.back();
@@ -192,6 +196,16 @@ export default function Pengaturan() {
           <Baris label="Email" nilai={email || "-"} />
           <View style={s.garis} />
           <Baris label="Masuk via" nilai={labelMetode} />
+          <View style={s.garis} />
+          {bisaGantiSandi ? (
+            <BarisUbah
+              label="Kata sandi"
+              nilai="••••••••"
+              onUbah={() => setFormSandi(true)}
+            />
+          ) : (
+            <Baris label="Kata sandi" nilai="Dikelola Google" />
+          )}
         </Kartu>
 
         <Kartu judul="Preferensi">
@@ -248,6 +262,15 @@ export default function Pengaturan() {
           onTutup={() => setFormZona(false)}
           onSelesai={(pesan) => {
             setFormZona(false);
+            toast.sukses(pesan);
+          }}
+        />
+      ) : null}
+      {formSandi ? (
+        <FormKataSandi
+          onTutup={() => setFormSandi(false)}
+          onSelesai={(pesan) => {
+            setFormSandi(false);
             toast.sukses(pesan);
           }}
         />

@@ -1,4 +1,5 @@
 import { segarkanProfil } from "./profil";
+import { SITUS } from "./situs";
 import { supabase } from "./supabase";
 
 export type HasilProfil = { ok: boolean; pesan: string };
@@ -100,4 +101,57 @@ export async function simpanZona(
   }
   segarkanProfil();
   return { ok: true, pesan: "Zona waktu tersimpan" };
+}
+
+export async function gantiKataSandi(
+  sekarang: string,
+  baru: string,
+  captchaToken: string,
+): Promise<HasilProfil> {
+  const { data: sesi } = await supabase.auth.getSession();
+  const token = sesi.session?.access_token;
+  if (!token) return { ok: false, pesan: "Sesi berakhir. Silakan masuk lagi." };
+
+  const pengendali = new AbortController();
+  const waktu = setTimeout(() => pengendali.abort(), 30000);
+  try {
+    const res = await fetch(`${SITUS}/api/mobile/sandi`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ sekarang, baru, captchaToken }),
+      signal: pengendali.signal,
+    });
+    const data: unknown = await res.json().catch(() => null);
+    if (typeof data !== "object" || data === null) {
+      return { ok: false, pesan: "Jawaban server tidak bisa dibaca." };
+    }
+    const d = data as Record<string, unknown>;
+    const pesan =
+      typeof d.pesan === "string" && d.pesan
+        ? d.pesan
+        : d.ok === true
+          ? "Kata sandi diganti"
+          : "Kata sandi gagal diganti. Coba lagi.";
+    if (d.ok !== true) return { ok: false, pesan };
+
+    const catatan = typeof d.catatan === "string" ? d.catatan : "";
+    return {
+      ok: true,
+      pesan: catatan
+        ? `${pesan}. ${catatan}`
+        : `${pesan}. Perangkat lain sudah dikeluarkan.`,
+    };
+  } catch {
+    return {
+      ok: false,
+      pesan: pengendali.signal.aborted
+        ? "Server terlalu lama menjawab."
+        : "Tidak bisa terhubung ke server.",
+    };
+  } finally {
+    clearTimeout(waktu);
+  }
 }
