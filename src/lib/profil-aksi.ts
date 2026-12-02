@@ -46,3 +46,58 @@ export async function simpanUsername(
     pesan: bersih ? "Username tersimpan" : "Username dihapus",
   };
 }
+
+export const OPSI_ZONA = [
+  { nilai: "Asia/Jakarta", label: "WIB (Asia/Jakarta)" },
+  { nilai: "Asia/Makassar", label: "WITA (Asia/Makassar)" },
+  { nilai: "Asia/Jayapura", label: "WIT (Asia/Jayapura)" },
+];
+
+// Ubah baris preferensi; kalau belum ada, buat baru (sama seperti web)
+async function tulisPreferensi(
+  idUser: string,
+  nilai: Record<string, unknown>,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("user_preferences")
+    .update(nilai)
+    .eq("user_id", idUser)
+    .select("user_id");
+  if (error) return false;
+  if (data && data.length > 0) return true;
+
+  const { error: galatBuat } = await supabase
+    .from("user_preferences")
+    .insert({ user_id: idUser, ...nilai });
+  return !galatBuat;
+}
+
+export async function simpanAI(
+  idUser: string,
+  aktif: boolean,
+): Promise<HasilProfil> {
+  const ok = await tulisPreferensi(idUser, { ai_enabled: aktif === true });
+  if (!ok) {
+    return { ok: false, pesan: "Pengaturan AI gagal disimpan. Coba lagi." };
+  }
+  segarkanProfil();
+  return {
+    ok: true,
+    pesan: aktif ? "Fitur AI diaktifkan" : "Fitur AI dimatikan",
+  };
+}
+
+export async function simpanZona(
+  idUser: string,
+  zona: string,
+): Promise<HasilProfil> {
+  if (!OPSI_ZONA.some((z) => z.nilai === zona)) {
+    return { ok: false, pesan: "Zona waktu tidak valid. Pilih dari daftar." };
+  }
+  const ok = await tulisPreferensi(idUser, { timezone: zona });
+  if (!ok) {
+    return { ok: false, pesan: "Zona waktu gagal disimpan. Coba lagi." };
+  }
+  segarkanProfil();
+  return { ok: true, pesan: "Zona waktu tersimpan" };
+}

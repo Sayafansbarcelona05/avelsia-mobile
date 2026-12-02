@@ -1,13 +1,22 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Avatar } from "../components/bar-atas";
+import { FormAI, FormZona } from "../components/pengaturan/form-preferensi";
 import FormUsername from "../components/pengaturan/form-username";
 import { toast, WadahToast } from "../components/toast";
 import { useAuth } from "../lib/auth";
 import { useProfil } from "../lib/profil";
+import { OPSI_ZONA } from "../lib/profil-aksi";
 
 const INK = "#080B16";
 const SURFACE = "#0F1527";
@@ -64,6 +73,30 @@ function BarisUbah({
   );
 }
 
+function BarisSakelar({
+  label,
+  nilai,
+  onUbah,
+}: {
+  label: string;
+  nilai: boolean;
+  onUbah: (baru: boolean) => void;
+}) {
+  return (
+    <View style={s.baris}>
+      <Text style={s.labelBaris}>{label}</Text>
+      <Text style={s.nilaiBaris}>{nilai ? "Aktif" : "Nonaktif"}</Text>
+      <Switch
+        value={nilai}
+        onValueChange={onUbah}
+        accessibilityLabel={label}
+        trackColor={{ false: LINE, true: AQUA }}
+        thumbColor={SNOW}
+      />
+    </View>
+  );
+}
+
 function Kartu({ judul, children }: { judul: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
@@ -79,10 +112,14 @@ export default function Pengaturan() {
   const { session, keluar } = useAuth();
   const { profil } = useProfil();
   const [formUsername, setFormUsername] = useState(false);
+  const [formAI, setFormAI] = useState<boolean | null>(null);
+  const [formZona, setFormZona] = useState(false);
 
   const email = session?.user.email ?? "";
   const nama = profil.username || email.split("@")[0] || "Akun saya";
   const url = profil.avatarUrl?.startsWith("http") ? profil.avatarUrl : null;
+  const labelZona =
+    OPSI_ZONA.find((z) => z.nilai === profil.zona)?.label ?? profil.zona;
 
   const meta = session?.user.app_metadata as
     | { provider?: string; providers?: string[] }
@@ -158,14 +195,23 @@ export default function Pengaturan() {
         </Kartu>
 
         <Kartu judul="Preferensi">
-          <Baris label="Zona waktu" nilai={profil.zona} />
+          <BarisSakelar
+            label="Fitur AI"
+            nilai={profil.aiAktif}
+            onUbah={(baru) => setFormAI(baru)}
+          />
           <View style={s.garis} />
-          <Baris label="Fitur AI" nilai={profil.aiAktif ? "Aktif" : "Nonaktif"} />
+          <BarisUbah
+            label="Zona waktu"
+            nilai={labelZona}
+            onUbah={() => setFormZona(true)}
+          />
+          <View style={s.garis} />
+          <Baris label="Bahasa" nilai="Indonesia" />
         </Kartu>
 
         <Text style={s.catatan}>
-          Mengubah foto dan preferensi dari HP segera hadir. Untuk sekarang,
-          ubah lewat web.
+          Mengubah foto dari HP segera hadir. Untuk sekarang, ubah lewat web.
         </Text>
 
         <Pressable onPress={keluar} style={s.tombolKeluar}>
@@ -180,6 +226,28 @@ export default function Pengaturan() {
           onTutup={() => setFormUsername(false)}
           onSelesai={(pesan) => {
             setFormUsername(false);
+            toast.sukses(pesan);
+          }}
+        />
+      ) : null}
+      {formAI !== null && session ? (
+        <FormAI
+          idUser={session.user.id}
+          aktif={formAI}
+          onTutup={() => setFormAI(null)}
+          onSelesai={(pesan) => {
+            setFormAI(null);
+            toast.sukses(pesan);
+          }}
+        />
+      ) : null}
+      {formZona && session ? (
+        <FormZona
+          idUser={session.user.id}
+          zonaAwal={profil.zona}
+          onTutup={() => setFormZona(false)}
+          onSelesai={(pesan) => {
+            setFormZona(false);
             toast.sukses(pesan);
           }}
         />
