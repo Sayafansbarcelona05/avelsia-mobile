@@ -14,6 +14,7 @@ import { Avatar } from "../components/bar-atas";
 import FormKataSandi from "../components/pengaturan/form-kata-sandi";
 import { FormAI, FormZona } from "../components/pengaturan/form-preferensi";
 import FormUsername from "../components/pengaturan/form-username";
+import KartuPerangkat from "../components/pengaturan/kartu-perangkat";
 import { toast, WadahToast } from "../components/toast";
 import { useAuth } from "../lib/auth";
 import { useProfil } from "../lib/profil";
@@ -223,6 +224,8 @@ export default function Pengaturan() {
           <View style={s.garis} />
           <Baris label="Bahasa" nilai="Indonesia" />
         </Kartu>
+
+        <KartuPerangkat zona={profil.zona} />
 
         <Text style={s.catatan}>
           Mengubah foto dari HP segera hadir. Untuk sekarang, ubah lewat web.
