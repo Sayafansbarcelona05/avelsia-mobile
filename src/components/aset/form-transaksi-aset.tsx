@@ -6,12 +6,12 @@ import {
   keTampil,
   metaKelas,
   rapikanAngka,
-  rapikanTanggal,
   ubahTransaksi,
-  type HasilAset,
+  type HasilAset
 } from "../../lib/aset-aksi";
 import { buatFormatUang } from "../../lib/format";
 import LembarForm, { hariIniLokal, Kolom, Perkiraan } from "./lembar-form";
+import KolomTanggal from "./pemilih-tanggal";
 
 const uang = buatFormatUang("IDR");
 
@@ -124,11 +124,10 @@ export default function FormTransaksiAset({
           placeholder="0"
         />
       ) : null}
-      <Kolom
+      <KolomTanggal
         label="Tanggal (YYYY-MM-DD)"
         value={tanggal}
-        onChangeText={(v) => setTanggal(rapikanTanggal(v))}
-        keyboardType="number-pad"
+        onChange={setTanggal}
         placeholder="2026-11-30"
       />
       <Kolom

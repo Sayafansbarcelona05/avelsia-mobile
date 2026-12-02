@@ -9,9 +9,8 @@ import {
   keTampil,
   metaKelas,
   rapikanAngka,
-  rapikanTanggal,
   URUTAN_KELAS,
-  type HasilAset,
+  type HasilAset
 } from "../../lib/aset-aksi";
 import { buatFormatUang } from "../../lib/format";
 import LembarForm, {
@@ -21,6 +20,7 @@ import LembarForm, {
   Perkiraan,
   Pil,
 } from "./lembar-form";
+import KolomTanggal from "./pemilih-tanggal";
 
 const uang = buatFormatUang("IDR");
 
@@ -241,11 +241,10 @@ export default function FormBeliAset({
           bantu="Terisi otomatis dari tanggal transaksi, bisa diubah."
         />
       ) : null}
-      <Kolom
+      <KolomTanggal
         label="Tanggal (YYYY-MM-DD)"
         value={tanggal}
-        onChangeText={(v) => setTanggal(rapikanTanggal(v))}
-        keyboardType="number-pad"
+        onChange={setTanggal}
         placeholder="2026-11-30"
       />
 
@@ -267,11 +266,10 @@ export default function FormBeliAset({
             keyboardType="decimal-pad"
             placeholder="0"
           />
-          <Kolom
+          <KolomTanggal
             label="Jatuh tempo (boleh kosong, YYYY-MM-DD)"
             value={jatuhTempo}
-            onChangeText={(v) => setJatuhTempo(rapikanTanggal(v))}
-            keyboardType="number-pad"
+            onChange={setJatuhTempo}
             placeholder="2028-10-15"
           />
         </>
