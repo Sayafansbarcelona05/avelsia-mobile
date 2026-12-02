@@ -1,27 +1,28 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { usePreventScreenCapture } from "expo-screen-capture";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    AppState,
-    BackHandler,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  AppState,
+  BackHandler,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C } from "../../components/dashboard/panel-kartu";
 import { LembarBawah } from "../../components/tugas/lembar-bawah";
 import { supabase } from "../../lib/supabase";
 import {
-    ambilHasilTes,
-    ambilKuisBerjalan,
-    catatPelanggaranTes,
-    kumpulkanTes,
-    simpanJawabanTes,
-    type DataHasil,
-    type KuisBerjalan,
+  ambilHasilTes,
+  ambilKuisBerjalan,
+  catatPelanggaranTes,
+  kumpulkanTes,
+  simpanJawabanTes,
+  type DataHasil,
+  type KuisBerjalan,
 } from "../../lib/tes";
 
 const BATAS_PELANGGARAN = 3;
@@ -86,6 +87,9 @@ function Tombol({
 /* ====== Halaman ====== */
 
 export default function HalamanTes() {
+  // Selama layar tes terbuka: tangkapan layar dan perekaman layar diblokir,
+  // dan pratinjau di daftar aplikasi terbaru dikosongkan
+  usePreventScreenCapture();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { topikId, goalId } = useLocalSearchParams<{
