@@ -112,3 +112,12 @@ export function IkonKembali({ warna = "#F5F7FF", ukuran = 20 }: P) {
     </Svg>
   );
 }
+
+export function IkonKilau({ warna = "#F5F7FF", ukuran = 16 }: P) {
+  return (
+    <Svg {...dasar(ukuran, warna)} strokeWidth={2}>
+      <Path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+      <Path d="M19 16v4M17 18h4" />
+    </Svg>
+  );
+}

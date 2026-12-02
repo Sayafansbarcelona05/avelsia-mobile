@@ -25,6 +25,7 @@ import {
   IkonCentang,
   IkonJam,
   IkonKalender,
+  IkonKilau,
   IkonPanah,
 } from "../../components/belajar/ikon";
 import LatarGradien from "../../components/belajar/latar-gradien";
@@ -198,18 +199,19 @@ export default function Belajar() {
         </View>
         <View style={s.kolomTombol}>
           <Pressable
+            onPress={() => setAiTujuan(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.tombolAi, pressed && { opacity: 0.8 }]}
+          >
+            <IkonKilau warna={C.snow} />
+            <Text style={s.teksTombolAi}>Tambah tujuan dengan AI</Text>
+          </Pressable>
+          <Pressable
             onPress={() => setFormTujuan({ mode: "tambah" })}
             accessibilityRole="button"
             style={({ pressed }) => [s.tombolTambah, pressed && { opacity: 0.8 }]}
           >
             <Text style={s.teksTombolTambah}>Tambah tujuan</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setAiTujuan(true)}
-            accessibilityRole="button"
-            style={({ pressed }) => [s.tombolAi, pressed && { opacity: 0.8 }]}
-          >
-            <Text style={s.teksTombolAi}>Tujuan dengan AI</Text>
           </Pressable>
         </View>
       </View>
@@ -562,21 +564,29 @@ const s = StyleSheet.create({
     gap: 12,
   },
   tombolTambah: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 999,
     backgroundColor: C.aqua,
   },
-  teksTombolTambah: { fontSize: 13, fontWeight: "600", color: C.ink },
-  kolomTombol: { flexDirection: "row", gap: 8, alignItems: "center" },
+  teksTombolTambah: { fontSize: 14, fontWeight: "600", color: C.ink },
+  kolomTombol: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    alignItems: "center",
+  },
   tombolAi: {
-    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: C.aqua,
+    borderColor: C.line,
   },
-  teksTombolAi: { fontSize: 13, fontWeight: "600", color: C.aqua },
+  teksTombolAi: { fontSize: 14, fontWeight: "600", color: C.snow },
   sisiKanan: {
     marginLeft: "auto",
     flexDirection: "row",
