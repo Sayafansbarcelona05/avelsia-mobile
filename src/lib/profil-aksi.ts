@@ -155,3 +155,45 @@ export async function gantiKataSandi(
     clearTimeout(waktu);
   }
 }
+
+export async function hapusAkunSaya(konfirmasi: string): Promise<HasilProfil> {
+  const { data: sesi } = await supabase.auth.getSession();
+  const token = sesi.session?.access_token;
+  if (!token) return { ok: false, pesan: "Sesi berakhir. Silakan masuk lagi." };
+
+  const pengendali = new AbortController();
+  const waktu = setTimeout(() => pengendali.abort(), 30000);
+  try {
+    const res = await fetch(`${SITUS}/api/mobile/hapus-akun`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ konfirmasi }),
+      signal: pengendali.signal,
+    });
+    const data: unknown = await res.json().catch(() => null);
+    if (typeof data !== "object" || data === null) {
+      return { ok: false, pesan: "Jawaban server tidak bisa dibaca." };
+    }
+    const d = data as Record<string, unknown>;
+    if (d.ok === true) return { ok: true, pesan: "Akun dihapus" };
+    return {
+      ok: false,
+      pesan:
+        typeof d.pesan === "string" && d.pesan
+          ? d.pesan
+          : "Akun belum terhapus. Coba lagi nanti.",
+    };
+  } catch {
+    return {
+      ok: false,
+      pesan: pengendali.signal.aborted
+        ? "Server terlalu lama menjawab."
+        : "Tidak bisa terhubung ke server.",
+    };
+  } finally {
+    clearTimeout(waktu);
+  }
+}

@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Avatar } from "../components/bar-atas";
+import FormHapusAkun from "../components/pengaturan/form-hapus-akun";
 import FormKataSandi from "../components/pengaturan/form-kata-sandi";
 import { FormAI, FormZona } from "../components/pengaturan/form-preferensi";
 import FormUsername from "../components/pengaturan/form-username";
@@ -117,6 +118,7 @@ export default function Pengaturan() {
   const [formAI, setFormAI] = useState<boolean | null>(null);
   const [formZona, setFormZona] = useState(false);
   const [formSandi, setFormSandi] = useState(false);
+  const [formHapus, setFormHapus] = useState(false);
 
   const email = session?.user.email ?? "";
   const nama = profil.username || email.split("@")[0] || "Akun saya";
@@ -234,6 +236,21 @@ export default function Pengaturan() {
         <Pressable onPress={keluar} style={s.tombolKeluar}>
           <Text style={s.teksKeluar}>Keluar</Text>
         </Pressable>
+
+        <View style={s.kartuBahaya}>
+          <Text style={s.judulBahaya}>Hapus akun</Text>
+          <Text style={s.catatan}>
+            Menghapus akunmu beserta semua tugas, acara, foto profil, dan
+            pengaturan secara permanen. Tindakan ini tidak bisa dibatalkan.
+          </Text>
+          <Pressable
+            onPress={() => setFormHapus(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.tombolHapus, pressed && { opacity: 0.8 }]}
+          >
+            <Text style={s.teksHapus}>Hapus akun saya</Text>
+          </Pressable>
+        </View>
       </ScrollView>
 
       {formUsername && session ? (
@@ -266,6 +283,15 @@ export default function Pengaturan() {
           onSelesai={(pesan) => {
             setFormZona(false);
             toast.sukses(pesan);
+          }}
+        />
+      ) : null}
+      {formHapus ? (
+        <FormHapusAkun
+          onTutup={() => setFormHapus(false)}
+          onSelesai={() => {
+            setFormHapus(false);
+            keluar();
           }}
         />
       ) : null}
@@ -354,4 +380,21 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   teksKeluar: { color: MERAH, fontSize: 15, fontWeight: "600" },
+  kartuBahaya: {
+    gap: 10,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: LINE,
+    backgroundColor: SURFACE,
+  },
+  judulBahaya: { fontSize: 14, fontWeight: "600", color: SNOW },
+  tombolHapus: {
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#DC2626",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  teksHapus: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
 });
