@@ -54,6 +54,7 @@ import MenuSesi, {
 import MenuTopik, {
   type KelolaTopik,
 } from "../../components/belajar/menu-topik";
+import PanduanSingkat from "../../components/belajar/panduan-singkat";
 import {
   PecahTopikAI,
   TambahTopikAI,
@@ -1098,6 +1099,7 @@ export default function DetailTujuan() {
                 <Text style={s.teksHitung}>{r.pohon.length}</Text>
               </View>
             </View>
+            <PanduanSingkat topikKosong={r.pohon.length === 0} />
             <Text style={s.kecil}>
               Tiap topik menunjukkan progres belajarmu. Tekan &quot;Lihat
               detail&quot; untuk membuka sub topik dan jadwalnya.
