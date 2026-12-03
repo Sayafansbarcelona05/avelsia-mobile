@@ -16,6 +16,7 @@ import DialogHapus, {
   type TargetHapus,
 } from "../../components/keuangan/dialog-hapus";
 import FormAnggaran from "../../components/keuangan/form-anggaran";
+import FormEkspor from "../../components/keuangan/form-ekspor";
 import FormTransaksi from "../../components/keuangan/form-transaksi";
 import KartuTransaksi from "../../components/keuangan/kartu-transaksi";
 import { toast, WadahToast } from "../../components/toast";
@@ -47,6 +48,7 @@ const IKON_MASUK = "M12 19V5M5 12l7-7 7 7";
 const IKON_KELUAR = "M12 5v14M19 12l-7 7-7-7";
 const IKON_TABUNGAN =
   "M4 10h16M6 10V7a2 2 0 012-2h8a2 2 0 012 2v3M5 10v7a2 2 0 002 2h10a2 2 0 002-2v-7";
+const IKON_UNDUH = "M12 4v10m0 0l-4-4m4 4l4-4M5 19h14";
 
 /* ---------- Komponen kecil ---------- */
 
@@ -436,6 +438,7 @@ export default function Keuangan() {
   const [bulanPilihan, setBulanPilihan] = useState<string | null>(null);
   const [formTransaksi, setFormTransaksi] = useState(false);
   const [formAnggaran, setFormAnggaran] = useState(false);
+  const [formEkspor, setFormEkspor] = useState(false);
   const [targetArsip, setTargetArsip] = useState<TargetHapus | null>(null);
   const { session } = useAuth();
   const userId = session?.user.id ?? "";
@@ -578,7 +581,30 @@ export default function Keuangan() {
         <Text style={s.redup}>
           Ringkasan uang masuk, uang keluar, sisa anggaran, dan tabunganmu.
         </Text>
-        <View style={s.barisAksi}>
+        <View
+          style={[
+            s.barisAksi,
+            { flexDirection: "row", alignItems: "stretch", gap: 8 },
+          ]}
+        >
+          <Pressable
+            onPress={() => setFormEkspor(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Ekspor laporan"
+            style={({ pressed }) => [
+              {
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: C.line,
+                alignItems: "center",
+                justifyContent: "center",
+              },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Ikon d={IKON_UNDUH} warna={C.snow} />
+          </Pressable>
           <Pressable
             onPress={() => setFormTransaksi(true)}
             accessibilityRole="button"
@@ -626,6 +652,17 @@ export default function Keuangan() {
           </Pressable>
         ) : null}
       </View>
+
+      {formEkspor ? (
+        <FormEkspor
+          bulan={bulanTampil}
+          onTutup={() => setFormEkspor(false)}
+          onSelesai={(pesan) => {
+            setFormEkspor(false);
+            toast.sukses(pesan);
+          }}
+        />
+      ) : null}
 
       {galat ? (
         <View style={s.galatBar}>
