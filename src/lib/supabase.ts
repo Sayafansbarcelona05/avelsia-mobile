@@ -13,21 +13,26 @@ if (!url || !key) {
   );
 }
 
+// Saat build/export dijalankan di Node, `window` tidak ada dan AsyncStorage gagal.
+const isServer = typeof window === "undefined";
+
 export const supabase = createClient(url, key, {
   auth: {
-    storage: AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
+    storage: isServer ? undefined : AsyncStorage,
+    autoRefreshToken: !isServer,
+    persistSession: !isServer,
     detectSessionInUrl: false,
     flowType: "pkce",
   },
 });
 
 // Perpanjang sesi login hanya saat aplikasi sedang dibuka.
-AppState.addEventListener("change", (state) => {
-  if (state === "active") {
-    supabase.auth.startAutoRefresh();
-  } else {
-    supabase.auth.stopAutoRefresh();
-  }
-});
+if (!isServer) {
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") {
+      supabase.auth.startAutoRefresh();
+    } else {
+      supabase.auth.stopAutoRefresh();
+    }
+  });
+}
