@@ -18,6 +18,7 @@ import DialogHapus, {
 import FormAnggaran from "../../components/keuangan/form-anggaran";
 import FormEkspor from "../../components/keuangan/form-ekspor";
 import FormTransaksi from "../../components/keuangan/form-transaksi";
+import KartuSkor from "../../components/keuangan/kartu-skor";
 import KartuTransaksi from "../../components/keuangan/kartu-transaksi";
 import { toast, WadahToast } from "../../components/toast";
 import { useAuth } from "../../lib/auth";
@@ -731,6 +732,13 @@ export default function Keuangan() {
             latar="rgba(167,139,250,0.15)"
           />
         </View>
+
+        {/* Skor keuangan */}
+        <KartuSkor
+          bulan={data.bulan}
+          hariIni={data.hariIni}
+          pemicu={data.transaksi}
+        />
 
         {/* Total kekayaan */}
         <View style={s.kartu}>
