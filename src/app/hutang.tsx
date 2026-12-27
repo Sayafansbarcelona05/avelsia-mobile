@@ -1,19 +1,23 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C } from "../components/dashboard/panel-kartu";
 import IkonMata from "../components/ikon-mata";
+import DialogHapus, { type TargetHapus } from "../components/keuangan/dialog-hapus";
+import FormHutang, { type PanelHutang } from "../components/keuangan/form-hutang";
+import { toast, WadahToast } from "../components/toast";
 import { buatFormatUang } from "../lib/format";
 import { useHutang, type CatatanHutang, type JenisHutang } from "../lib/hutang";
+import { hapusBayar, hapusHutang } from "../lib/hutang-aksi";
 import { usePrivasi } from "../lib/privasi";
 
 const INFO = {
@@ -44,6 +48,14 @@ export default function Hutang() {
   const [segar, setSegar] = useState(false);
   const [terbuka, setTerbuka] = useState<string | null>(null);
   const [lihatLunas, setLihatLunas] = useState(false);
+  const [panel, setPanel] = useState<PanelHutang | null>(null);
+  const [hapus, setHapus] = useState<(TargetHapus & { tipe: "catatan" | "bayar" }) | null>(null);
+
+  function selesai(pesan: string) {
+    setPanel(null);
+    muat();
+    toast.sukses(pesan);
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -114,9 +126,40 @@ export default function Hutang() {
                   {tgl(b.tanggal)}
                   {b.catatan ? ` · ${b.catatan}` : ""}
                 </Text>
+                <View style={{ flexDirection: "row", gap: 16, marginTop: 6 }}>
+                  <Pressable onPress={() => setPanel({ mode: "ubahBayar", d, b })} hitSlop={8}>
+                    <Text style={s.tautan}>Ubah</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setHapus({ tipe: "bayar", id: b.id, judul: d.nama, nominal: uang(b.jumlah) })}
+                    hitSlop={8}
+                  >
+                    <Text style={s.tautan}>Hapus</Text>
+                  </Pressable>
+                </View>
               </View>
             ))
           : null}
+
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginTop: 4 }}>
+          {d.sisa > 0 ? (
+            <Pressable onPress={() => setPanel({ mode: "bayar", d })} style={s.tombolUtama}>
+              <Text style={s.teksUtama}>
+                {d.jenis === "hutang" ? "Bayar / cicil" : "Terima pembayaran"}
+              </Text>
+            </Pressable>
+          ) : null}
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={() => setPanel({ mode: "ubah", d })} hitSlop={8}>
+            <Text style={s.tautan}>Ubah</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setHapus({ tipe: "catatan", id: d.id, judul: d.nama, nominal: uang(d.jumlah) })}
+            hitSlop={8}
+          >
+            <Text style={s.tautan}>Hapus</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -181,6 +224,13 @@ export default function Hutang() {
                 </Text>
               ) : null}
 
+              <Pressable
+                onPress={() => setPanel({ mode: "baru", jenis: tab })}
+                style={[s.tombolUtama, { alignSelf: "flex-end" }]}
+              >
+                <Text style={s.teksUtama}>+ Catat {tab}</Text>
+              </Pressable>
+
               {aktif.length === 0 ? (
                 <Text style={s.kecil}>Belum ada {tab} yang aktif.</Text>
               ) : (
@@ -197,6 +247,24 @@ export default function Hutang() {
           ) : null}
         </ScrollView>
       )}
+
+      {panel ? (
+        <FormHutang panel={panel} onTutup={() => setPanel(null)} onSelesai={selesai} />
+      ) : null}
+      <DialogHapus
+        target={hapus}
+        onTutup={() => setHapus(null)}
+        onHapus={async (id) => {
+          const h = hapus?.tipe === "bayar" ? await hapusBayar(id) : await hapusHutang(id);
+          if (h.ok) selesai(h.pesan);
+          return h;
+        }}
+        tajuk={hapus?.tipe === "bayar" ? "Hapus cicilan?" : "Hapus catatan?"}
+        deskripsi={(t) =>
+          `${hapus?.tipe === "bayar" ? "Cicilan" : "Catatan beserta cicilannya"} "${t.judul}" sebesar ${t.nominal} dihapus dan saldo Tunai disesuaikan.`
+        }
+      />
+      <WadahToast atas={insets.top + 8} />
     </View>
   );
 }
@@ -240,6 +308,8 @@ const s = StyleSheet.create({
   jalur: { height: 8, borderRadius: 4, backgroundColor: C.line, overflow: "hidden" },
   isiJalur: { height: 8, backgroundColor: C.lilac },
   tautan: { fontSize: 13, fontWeight: "600", color: C.lilac },
+  tombolUtama: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: C.aqua },
+  teksUtama: { fontSize: 13, fontWeight: "700", color: C.ink },
   cicilan: { padding: 10, borderRadius: 12, backgroundColor: C.ink, gap: 2 },
   ingat: {
     padding: 14,
