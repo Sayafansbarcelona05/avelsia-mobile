@@ -290,6 +290,12 @@ export async function hapusTransaksi(
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
+  if (cek?.type === "debt_in" || cek?.type === "debt_out") {
+    return {
+      ok: false,
+      pesan: "Transaksi hutang/piutang hanya bisa diubah dari menu Hutang.",
+    };
+  }
   if (cek?.type === "invest_buy" || cek?.type === "invest_sell") {
     return {
       ok: false,

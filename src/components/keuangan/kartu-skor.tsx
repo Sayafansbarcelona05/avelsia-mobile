@@ -1,13 +1,8 @@
 import { useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 import { namaBulan } from "../../lib/keuangan";
-import { ambilSkor, jelaskanSkor, type DataSkor } from "../../lib/skor";
+import { ambilSkor, jelaskanSkor, type DataSkor, type KomponenSkor } from "../../lib/skor";
 import { C } from "../dashboard/panel-kartu";
 
 type Tahap =
@@ -15,19 +10,55 @@ type Tahap =
   | { tahap: "galat"; pesan: string }
   | { tahap: "siap"; data: DataSkor };
 
-function Batang({ persen, warna }: { persen: number; warna: string }) {
+const R = 52;
+const KELILING = 2 * Math.PI * R;
+
+function Cincin({ skor }: { skor: number | null }) {
   return (
-    <View style={s.trek}>
-      <View
-        style={[
-          s.isiTrek,
-          {
-            width: `${Math.min(Math.max(persen, 0), 100)}%`,
-            backgroundColor: warna,
-          },
-        ]}
-      />
+    <View style={s.cincin}>
+      <Svg width={112} height={112} viewBox="0 0 120 120" style={s.putar}>
+        <Circle cx={60} cy={60} r={R} fill="none" stroke={C.line} strokeWidth={10} />
+        {skor !== null && skor > 0 ? (
+          <Circle
+            cx={60}
+            cy={60}
+            r={R}
+            fill="none"
+            stroke={C.lilac}
+            strokeWidth={10}
+            strokeLinecap="round"
+            strokeDasharray={`${(Math.min(skor, 100) / 100) * KELILING} ${KELILING}`}
+          />
+        ) : null}
+      </Svg>
+      <View style={s.tengahCincin}>
+        <Text style={s.angkaCincin}>{skor ?? "–"}</Text>
+        <Text style={s.catat}>dari 100</Text>
+      </View>
     </View>
+  );
+}
+
+function Baris({ k }: { k: KomponenSkor }) {
+  const [buka, setBuka] = useState(false);
+  const ada = k.skor !== null;
+  return (
+    <Pressable onPress={() => setBuka(!buka)} accessibilityRole="button" style={s.komponen}>
+      <View style={s.barisSpasi}>
+        <Text style={[s.teksKomponen, !ada && { color: C.mist }]}>{k.label}</Text>
+        <Text style={[s.nilaiKomponen, !ada && { color: C.mist, fontWeight: "400" }]}>
+          {ada ? k.skor : "Belum dihitung"} {buka ? "⌄" : "›"}
+        </Text>
+      </View>
+      <View style={s.trek}>
+        <View style={[s.isiTrek, { width: `${k.skor ?? 0}%` }]} />
+      </View>
+      {buka ? (
+        <Text style={s.catat}>
+          Bobot {k.bobot}%. {ada ? k.detail : k.alasan}
+        </Text>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -42,11 +73,12 @@ export default function KartuSkor({
   hariIni: string;
   pemicu?: unknown;
 }) {
+  const [buka, setBuka] = useState(false);
   const [muat, setMuat] = useState<Tahap>({ tahap: "memuat" });
   const [coba, setCoba] = useState(0);
   const [teks, setTeks] = useState<string | null>(null);
   const [basi, setBasi] = useState(false);
-  const [sedangJelaskan, setSedangJelaskan] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState<string | null>(null);
 
   useEffect(() => {
@@ -72,11 +104,11 @@ export default function KartuSkor({
   }, [bulan, hariIni, pemicu, coba]);
 
   async function jelaskan() {
-    if (sedangJelaskan) return;
-    setSedangJelaskan(true);
+    if (sibuk) return;
+    setSibuk(true);
     setPesan(null);
     const h = await jelaskanSkor(bulan);
-    setSedangJelaskan(false);
+    setSibuk(false);
     if (h.ok) {
       setTeks(h.teks);
       setBasi(false);
@@ -85,133 +117,102 @@ export default function KartuSkor({
     }
   }
 
+  const hasil = muat.tahap === "siap" ? muat.data.skor : null;
+  const skor = hasil?.skor ?? null;
+
   return (
     <View style={s.kartu}>
-      <View style={s.barisSpasi}>
-        <Text style={s.labelTebal}>Skor Keuangan</Text>
-        <Text style={s.kecil}>{namaBulan(bulan)}</Text>
-      </View>
-
-      {muat.tahap === "memuat" ? (
-        <View style={s.tengah}>
-          <ActivityIndicator color={C.aqua} />
+      <Pressable
+        onPress={() => setBuka(!buka)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: buka }}
+        style={s.barisSpasi}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={s.labelTebal}>Skor Keuangan</Text>
+          <Text style={s.kecil}>{namaBulan(bulan)}</Text>
         </View>
-      ) : null}
+        {muat.tahap === "memuat" ? (
+          <ActivityIndicator size="small" color={C.aqua} />
+        ) : (
+          <Text style={s.skorRingkas}>{skor ?? "–"}</Text>
+        )}
+        <Text style={s.panah}>{buka ? "⌄" : "›"}</Text>
+      </Pressable>
 
-      {muat.tahap === "galat" ? (
+      {buka && muat.tahap === "galat" ? (
         <View style={{ gap: 8 }}>
           <Text style={s.redup}>{muat.pesan}</Text>
-          <Pressable
-            onPress={() => setCoba((n) => n + 1)}
-            accessibilityRole="button"
-            style={({ pressed }) => [s.tombol, pressed && { opacity: 0.8 }]}
-          >
+          <Pressable onPress={() => setCoba((n) => n + 1)} style={s.tombol}>
             <Text style={s.teksTombol}>Coba lagi</Text>
           </Pressable>
         </View>
       ) : null}
 
-      {muat.tahap === "siap" ? (
-        <Isi
-          data={muat.data}
-          teks={teks}
-          basi={basi}
-          sedangJelaskan={sedangJelaskan}
-          pesan={pesan}
-          onJelaskan={jelaskan}
-        />
+      {buka && muat.tahap === "siap" && !hasil ? (
+        <Text style={s.redup}>Skor belum bisa dihitung untuk bulan ini.</Text>
       ) : null}
-    </View>
-  );
-}
 
-function Isi({
-  data,
-  teks,
-  basi,
-  sedangJelaskan,
-  pesan,
-  onJelaskan,
-}: {
-  data: DataSkor;
-  teks: string | null;
-  basi: boolean;
-  sedangJelaskan: boolean;
-  pesan: string | null;
-  onJelaskan: () => void;
-}) {
-  const hasil = data.skor;
-  if (!hasil) {
-    return <Text style={s.redup}>Skor belum bisa dihitung untuk bulan ini.</Text>;
-  }
-  const nilai = hasil.skor;
-  const adaSkor = nilai !== null;
-
-  return (
-    <View style={{ gap: 14 }}>
-      <View style={{ gap: 6 }}>
-        {adaSkor ? (
-          <Text style={s.angkaBesar}>
-            {nilai}
-            <Text style={s.dari}> / 100</Text>
-          </Text>
-        ) : (
-          <Text style={s.angkaBesar}>Data belum cukup</Text>
-        )}
-        <Text style={s.kecil}>Cakupan data {hasil.cakupan}%</Text>
-        <Batang persen={hasil.cakupan} warna={adaSkor ? C.aqua : C.lilac} />
-      </View>
-
-      <View style={s.rincian}>
-        {hasil.komponen.map((k) => (
-          <View key={k.kunci} style={{ gap: 4 }}>
-            <View style={s.barisSpasi}>
-              <Text style={[s.teksKomponen, { flex: 1 }]} numberOfLines={2}>
-                {k.label} ({k.bobot}%)
+      {buka && hasil ? (
+        <View style={{ gap: 14 }}>
+          <View style={s.ringkasan}>
+            <Cincin skor={skor} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={s.labelTebal}>
+                {skor === null
+                  ? "Data belum cukup"
+                  : skor >= 80
+                    ? "Sangat baik"
+                    : skor >= 60
+                      ? "Baik"
+                      : skor >= 40
+                        ? "Cukup"
+                        : "Perlu perhatian"}
               </Text>
-              <Text style={s.nilaiKomponen}>
-                {k.skor !== null ? k.skor : "Belum dihitung"}
-              </Text>
+              <Text style={s.kecil}>Cakupan data {hasil.cakupan}%</Text>
+              {skor === null ? (
+                <Text style={s.catat}>Catat lebih banyak transaksi.</Text>
+              ) : null}
             </View>
-            {k.skor !== null ? <Batang persen={k.skor} warna={C.brand} /> : null}
-            {k.skor !== null && k.detail ? (
-              <Text style={s.catat}>{k.detail}</Text>
-            ) : null}
-            {k.skor === null && k.alasan ? (
-              <Text style={s.catat}>{k.alasan}</Text>
-            ) : null}
           </View>
-        ))}
-      </View>
 
-      {adaSkor ? (
-        <View style={s.blokPenjelasan}>
-          {teks ? <Text style={s.teksPenjelasan}>{teks}</Text> : null}
-          {teks && basi ? (
-            <Text style={s.catat}>
-              Data berubah sejak penjelasan ini dibuat.
-            </Text>
-          ) : null}
-          {!teks || basi ? (
-            <Pressable
-              onPress={onJelaskan}
-              disabled={sedangJelaskan}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                s.tombol,
-                (pressed || sedangJelaskan) && { opacity: 0.7 },
-              ]}
-            >
-              {sedangJelaskan ? (
-                <ActivityIndicator size="small" color={C.snow} />
-              ) : (
-                <Text style={s.teksTombol}>
-                  {teks ? "Perbarui penjelasan" : "Jelaskan skor ini"}
+          <View>
+            {hasil.komponen.map((k) => (
+              <Baris key={k.kunci} k={k} />
+            ))}
+          </View>
+
+          {skor !== null ? (
+            <View style={s.blokAi}>
+              <View style={s.ikonAi}>
+                <Text style={s.teksIkonAi}>✦</Text>
+              </View>
+              <View style={{ flex: 1, gap: 8 }}>
+                <Text style={teks ? s.teksAi : s.redup}>
+                  {teks ??
+                    "Mau penjelasan singkat tentang angka-angka ini? AI menjelaskannya dari skor di atas, tanpa mengubah hasil hitungannya."}
                 </Text>
-              )}
-            </Pressable>
+                {teks ? (
+                  <Text style={s.catat}>
+                    Dibuat AI dari skor di atas.
+                    {basi ? " Data berubah sejak penjelasan ini dibuat." : ""}
+                  </Text>
+                ) : null}
+                {pesan ? <Text style={s.kecil}>{pesan}</Text> : null}
+                {!teks || basi ? (
+                  <Pressable onPress={jelaskan} disabled={sibuk} style={s.tombolAi}>
+                    <Text style={s.teksTombolAi}>
+                      {sibuk ? "Menyusun…" : teks ? "Perbarui" : "Jelaskan skor ini"}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
           ) : null}
-          {pesan ? <Text style={s.redup}>{pesan}</Text> : null}
+
+          <Text style={s.catat}>
+            Dihitung dari catatanmu saja. Ini bukan nasihat keuangan atau investasi.
+          </Text>
         </View>
       ) : null}
     </View>
@@ -221,7 +222,7 @@ function Isi({
 const s = StyleSheet.create({
   kartu: {
     padding: 16,
-    gap: 12,
+    gap: 14,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: C.line,
@@ -233,44 +234,67 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  tengah: { paddingVertical: 20, alignItems: "center" },
   labelTebal: { fontSize: 14, fontWeight: "600", color: C.snow },
   kecil: { fontSize: 12, color: C.mist },
   redup: { fontSize: 13, lineHeight: 19, color: C.mist },
-  angkaBesar: { fontSize: 28, fontWeight: "700", color: C.snow },
-  dari: { fontSize: 14, fontWeight: "500", color: C.mist },
-  trek: {
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: C.line,
-    overflow: "hidden",
-  },
-  isiTrek: { height: 6, borderRadius: 999 },
-  rincian: {
-    gap: 12,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.line,
-  },
-  teksKomponen: { fontSize: 13, color: C.mist },
-  nilaiKomponen: { fontSize: 13, fontWeight: "600", color: C.snow },
   catat: { fontSize: 11, lineHeight: 16, color: C.mist },
-  blokPenjelasan: {
-    gap: 10,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: C.line,
+  skorRingkas: { fontSize: 24, fontWeight: "700", color: C.lilac },
+  panah: { fontSize: 20, color: C.mist },
+  ringkasan: { flexDirection: "row", alignItems: "center", gap: 16 },
+  cincin: { width: 112, height: 112 },
+  putar: { transform: [{ rotate: "-90deg" }] },
+  tengahCincin: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  teksPenjelasan: { fontSize: 13, lineHeight: 20, color: C.snow },
+  angkaCincin: { fontSize: 30, fontWeight: "700", color: C.snow },
+  komponen: {
+    paddingVertical: 10,
+    gap: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: C.line,
+  },
+  teksKomponen: { flex: 1, fontSize: 12, color: C.snow },
+  nilaiKomponen: { fontSize: 12, fontWeight: "600", color: C.snow },
+  trek: { height: 4, borderRadius: 999, backgroundColor: C.line, overflow: "hidden" },
+  isiTrek: { height: 4, borderRadius: 999, backgroundColor: C.brand },
+  blokAi: {
+    flexDirection: "row",
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: C.ink,
+  },
+  ikonAi: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: C.lilac,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  teksIkonAi: { fontSize: 16, color: C.ink },
+  teksAi: { fontSize: 13, lineHeight: 20, color: C.snow },
   tombol: {
-    minHeight: 40,
+    alignSelf: "flex-start",
     paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: C.line,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "flex-start",
   },
   teksTombol: { fontSize: 13, fontWeight: "600", color: C.snow },
+  tombolAi: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: C.snow,
+  },
+  teksTombolAi: { fontSize: 12, fontWeight: "600", color: C.ink },
 });

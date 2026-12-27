@@ -49,7 +49,7 @@ export type RingkasanInvestasi = {
   adaPenjualan: boolean;
 };
 
-export type KunciKekayaan = "dompet" | "tabungan" | "investasi";
+export type KunciKekayaan = "dompet" | "tabungan" | "investasi" | "piutang" | "hutang";
 
 export type BagianKekayaan = {
   kunci: KunciKekayaan;
@@ -128,6 +128,8 @@ export function hitungKekayaan(masuk: {
   dompet: number;
   tabungan: number;
   investasi: number;
+  piutang?: number;
+  hutang?: number;
 }): Kekayaan {
   const daftar: Omit<BagianKekayaan, "persen">[] = [
     { kunci: "dompet", label: "Saldo Dompet", nilai: masuk.dompet },
@@ -138,6 +140,12 @@ export function hitungKekayaan(masuk: {
       nilai: masuk.investasi,
     },
   ];
+  if (masuk.piutang) {
+    daftar.push({ kunci: "piutang", label: "Piutang", nilai: masuk.piutang });
+  }
+  if (masuk.hutang) {
+    daftar.push({ kunci: "hutang", label: "Hutang (pengurang)", nilai: -masuk.hutang });
+  }
   const total = sen(daftar.map((b) => b.nilai));
   const positif = daftar.reduce((n, b) => n + Math.max(b.nilai, 0), 0);
   return {
@@ -213,6 +221,8 @@ export function useKeuangan(bulanPilihan: string | null) {
         daftarTujuan,
         daftarPosisi,
         ringkasJual,
+        daftarHutang,
+        daftarCicilan,
       ] = await Promise.all([
         supabase
           .from("accounts")
@@ -247,6 +257,8 @@ export function useKeuangan(bulanPilihan: string | null) {
           .select("cost_idr, value_idr")
           .gt("quantity", 0),
         supabase.from("ringkasan_terealisasi").select("realized_pl_idr"),
+        supabase.from("debts").select("id, kind, amount").eq("user_id", idUser),
+        supabase.from("debt_payments").select("debt_id, amount").eq("user_id", idUser),
       ]);
 
       // Data inti gagal: tampilkan galat, jangan tampilkan angka kosong yang menyesatkan
@@ -254,7 +266,9 @@ export function useKeuangan(bulanPilihan: string | null) {
         daftarAkun.error ||
         saldo.error ||
         ringkas.error ||
-        daftarKategori.error
+        daftarKategori.error ||
+        daftarHutang.error ||
+        daftarCicilan.error
       ) {
         // DEBUG sementara: hapus setelah pindah bulan beres
         console.warn(
@@ -318,6 +332,21 @@ export function useKeuangan(bulanPilihan: string | null) {
         jumlahDinilai: posisiDinilai.length,
         adaPenjualan: barisJual.length > 0,
       };
+
+      /* Sisa hutang dan piutang */
+      const sisaDari = (jenis: string) =>
+        sen(
+          (daftarHutang.data ?? [])
+            .filter((d) => d.kind === jenis)
+            .map((d) => {
+              const dibayar = sen(
+                (daftarCicilan.data ?? [])
+                  .filter((c) => c.debt_id === d.id)
+                  .map((c) => Number(c.amount))
+              );
+              return Math.max(Number(d.amount) - dibayar, 0);
+            })
+        );
 
       /* Ringkasan bulan (fungsi database mengembalikan larik) */
       const kategori = (daftarKategori.data ?? []) as Kategori[];
@@ -432,6 +461,8 @@ export function useKeuangan(bulanPilihan: string | null) {
           dompet: saldoDompet,
           tabungan: saldoTabungan,
           investasi: nilaiInvestasi,
+          piutang: sisaDari("piutang"),
+          hutang: sisaDari("hutang"),
         }),
         galatTransaksi,
       });

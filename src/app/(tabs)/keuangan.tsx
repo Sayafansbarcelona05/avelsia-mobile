@@ -39,7 +39,13 @@ import {
 import { usePrivasi } from "../../lib/privasi";
 
 const KELUAR = "#FF7A8A";
-const WARNA_BAGIAN = { dompet: C.brand, tabungan: C.aqua, investasi: C.lilac };
+const WARNA_BAGIAN = {
+  dompet: C.brand,
+  tabungan: C.lilac,
+  investasi: C.aqua,
+  piutang: C.snow,
+  hutang: C.mist,
+};
 const IKON_ARSIP = "M4 7h16v3H4zM6 10v8a2 2 0 002 2h8a2 2 0 002-2v-8M10 14h4";
 
 // Jalur ikon sama dengan web
@@ -582,34 +588,15 @@ export default function Keuangan() {
         <Text style={s.redup}>
           Ringkasan uang masuk, uang keluar, sisa anggaran, dan tabunganmu.
         </Text>
-        <View
-          style={[
-            s.barisAksi,
-            { flexDirection: "row", alignItems: "stretch", gap: 8 },
-          ]}
-        >
-          <Pressable
-            onPress={() => setFormEkspor(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Ekspor laporan"
-            style={({ pressed }) => [
-              {
-                paddingHorizontal: 14,
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: C.line,
-                alignItems: "center",
-                justifyContent: "center",
-              },
-              pressed && { opacity: 0.8 },
-            ]}
-          >
-            <Ikon d={IKON_UNDUH} warna={C.snow} />
-          </Pressable>
+        <View style={s.barisAksi}>
           <Pressable
             onPress={() => setFormTransaksi(true)}
             accessibilityRole="button"
-            style={({ pressed }) => [s.tombolTransaksi, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [
+              s.tombolTransaksi,
+              { flex: 1, alignItems: "center" },
+              pressed && { opacity: 0.8 },
+            ]}
           >
             <Text style={s.teksTombolTransaksi}>+ Transaksi</Text>
           </Pressable>
@@ -733,34 +720,61 @@ export default function Keuangan() {
           />
         </View>
 
-        {/* Skor keuangan */}
-        <KartuSkor
-          bulan={data.bulan}
-          hariIni={data.hariIni}
-          pemicu={data.transaksi}
-        />
+        {/* Aset, Hutang, Ekspor */}
+        <View style={s.barisMenu}>
+          <Pressable
+            onPress={() => router.push("/aset" as never)}
+            accessibilityRole="button"
+            style={[s.tombolMenu, { backgroundColor: C.aqua }]}
+          >
+            <Text style={s.teksMenu}>Aset</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/hutang" as never)}
+            accessibilityRole="button"
+            style={[s.tombolMenu, { backgroundColor: C.lilac }]}
+          >
+            <Text style={s.teksMenu}>Hutang</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setFormEkspor(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Ekspor laporan"
+            style={s.tombolUnduh}
+          >
+            <Ikon d={IKON_UNDUH} warna={C.snow} />
+          </Pressable>
+        </View>
 
         {/* Total kekayaan */}
         <View style={s.kartu}>
           <View style={s.barisSpasi}>
             <Text style={s.labelTebal}>Total Kekayaan</Text>
             <Text style={[s.kecil, { flexShrink: 1 }]} numberOfLines={1}>
-              Dompet + Tabungan + Investasi
+              Harta dikurangi hutang
             </Text>
           </View>
           <Text style={s.angkaBesar}>{uang(data.kekayaan.total)}</Text>
           <View style={{ gap: 12, marginTop: 4 }}>
             {data.kekayaan.bagian.map((b) => (
-              <View key={b.kunci} style={{ gap: 6 }}>
-                <View style={s.barisSpasi}>
-                  <Text style={s.teksBagian}>{b.label}</Text>
-                  <Text style={s.nilaiBagian}>{uang(b.nilai)}</Text>
-                </View>
-                <Batang persen={b.persen} warna={WARNA_BAGIAN[b.kunci]} />
+              <View key={b.kunci} style={s.barisSpasi}>
+                <View style={[s.titik, { backgroundColor: WARNA_BAGIAN[b.kunci] }]} />
+                <Text style={[s.teksBagian, { flex: 1 }]}>{b.label}</Text>
+                <Text style={s.nilaiBagian}>{uang(b.nilai)}</Text>
+                <Text style={[s.kecil, { width: 36, textAlign: "right" }]}>
+                  {Math.round(b.persen)}%
+                </Text>
               </View>
             ))}
           </View>
         </View>
+
+        {/* Skor keuangan */}
+        <KartuSkor
+          bulan={data.bulan}
+          hariIni={data.hariIni}
+          pemicu={data.transaksi}
+        />
 
         {/* Distribusi pengeluaran */}
         <View style={s.kartu}>
@@ -992,6 +1006,24 @@ const s = StyleSheet.create({
   },
   teksTombolAset: { fontSize: 14, fontWeight: "600", color: C.snow },
   isi: { padding: 20, paddingBottom: 130, gap: 16 },
+  barisMenu: { flexDirection: "row", gap: 8 },
+  tombolMenu: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  teksMenu: { fontSize: 14, fontWeight: "700", color: C.ink },
+  tombolUnduh: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: C.brand,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  titik: { width: 8, height: 8, borderRadius: 4 },
   tengah: {
     flex: 1,
     alignItems: "center",
