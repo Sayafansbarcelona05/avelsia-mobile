@@ -1,21 +1,21 @@
 import { useMemo, useState } from "react";
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useAuth } from "../../lib/auth";
 import type { Kategori, Transaksi, TujuanTabungan } from "../../lib/keuangan";
 import {
-    hapusTransaksi,
-    ubahTransaksi,
-    type EditTransaksi,
-    type HasilKeuangan,
-    type MasukanTransaksi,
+  hapusTransaksi,
+  ubahTransaksi,
+  type EditTransaksi,
+  type HasilKeuangan,
+  type MasukanTransaksi,
 } from "../../lib/keuangan-aksi";
 import { C } from "../dashboard/panel-kartu";
 import { toast } from "../toast";
@@ -40,16 +40,18 @@ const LABEL_JENIS: Record<string, string> = {
   transfer: "Tabungan",
   invest_buy: "Beli aset",
   invest_sell: "Jual aset",
+  debt_in: "Hutang/piutang masuk",
+  debt_out: "Hutang/piutang keluar",
 };
-
 const WARNA_JENIS: Record<string, string> = {
   income: C.aqua,
   expense: C.brand,
   transfer: C.lilac,
   invest_buy: C.snow,
   invest_sell: C.aqua,
+  debt_in: C.aqua,
+  debt_out: C.lilac,
 };
-
 const BULAN_PENDEK = [
   "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
   "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
@@ -77,6 +79,7 @@ function uangMasuk(t: Transaksi) {
   return (
     t.type === "income" ||
     t.type === "invest_sell" ||
+    t.type === "debt_in" ||
     (t.type === "transfer" && t.arah_tabungan === "tarik")
   );
 }
@@ -87,6 +90,7 @@ function labelCari(t: Transaksi) {
   if (t.type === "expense") return "pengeluaran";
   if (t.type === "invest_buy") return "beli aset investasi";
   if (t.type === "invest_sell") return "jual aset investasi";
+  if (t.type === "debt_in" || t.type === "debt_out") return "hutang piutang";
   return t.arah_tabungan === "tarik" ? "tarik tabungan" : "setor tabungan";
 }
 
@@ -428,7 +432,11 @@ export default function KartuTransaksi({
             tampil.map((t) => {
               const adalahTabungan = t.type === "transfer";
               const tarik = adalahTabungan && t.arah_tabungan === "tarik";
-              const investasi = t.type === "invest_buy" || t.type === "invest_sell";
+              const investasi =
+                t.type === "invest_buy" ||
+                t.type === "invest_sell" ||
+                t.type === "debt_in" ||
+                t.type === "debt_out";
               const masukDompet = uangMasuk(t);
               const label = tarik ? "Tarik tabungan" : LABEL_JENIS[t.type];
               const judul = adalahTabungan
