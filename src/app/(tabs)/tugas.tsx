@@ -207,7 +207,10 @@ function BarisTugas({
         <View style={[s.garisPrioritas, { backgroundColor: warna }]} />
         <View style={{ flex: 1 }}>
           <Text style={s.judulBaris}>{t.title}</Text>
-          <Text style={s.waktuBaris}>{waktu}</Text>
+          <Text style={s.waktuBaris}>
+            {waktu}
+            {t.series_id ? " · Berulang" : ""}
+          </Text>
         </View>
       </View>
       <View style={s.tagBaris}>
@@ -362,8 +365,8 @@ export default function Tugas() {
     return hasil;
   };
 
-  const hapusDenganToast = async (id: string) => {
-    const hasil = await hapusTugas(id);
+  const hapusDenganToast = async (id: string, seterusnya?: boolean) => {
+    const hasil = await hapusTugas(id, seterusnya);
     if (hasil.ok) toast.sukses("Tugas berhasil dihapus");
     return hasil;
   };

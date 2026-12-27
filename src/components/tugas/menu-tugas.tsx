@@ -109,7 +109,7 @@ export default function MenuTugas({
   tugas: TugasItem | null;
   onTutup: () => void;
   onUbah: (id: string, status: string) => Promise<HasilUbah>;
-  onHapus: (id: string) => Promise<HasilUbah>;
+  onHapus: (id: string, seterusnya?: boolean) => Promise<HasilUbah>;
   onEdit: (t: TugasItem) => void;
 }) {
   // "item" menyimpan tugas terakhir supaya isi panel tetap ada saat animasi tutup
@@ -152,11 +152,11 @@ export default function MenuTugas({
     }
   }
 
-  async function hapus() {
+  async function hapus(seterusnya = false) {
     if (!data || proses) return;
     setProses("hapus");
     setGalat(null);
-    const hasil = await onHapus(data.id);
+    const hasil = await onHapus(data.id, seterusnya);
     setProses(null);
     if (hasil.ok) {
       onTutup();
@@ -185,12 +185,20 @@ export default function MenuTugas({
 
               <View style={s.aksi}>
                 <Tombol
-                  label="Ya, hapus"
+                  label={data.series_id ? "Hari ini saja" : "Ya, hapus"}
                   gaya="utama"
                   memuat={proses === "hapus"}
                   nonaktif={proses !== null}
-                  onPress={hapus}
+                  onPress={() => hapus()}
                 />
+                {data.series_id ? (
+                  <Tombol
+                    label="Ini dan seterusnya"
+                    gaya="garis"
+                    nonaktif={proses !== null}
+                    onPress={() => hapus(true)}
+                  />
+                ) : null}
                 <Tombol
                   label="Batal"
                   gaya="garis"

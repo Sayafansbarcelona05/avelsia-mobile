@@ -13,6 +13,7 @@ export type Usulan = {
   mulaiJam: string;
   selesaiTanggal: string;
   selesaiJam: string;
+  ulang?: "tidak" | "3hari" | "seminggu" | "sebulan";
   asumsi: string[];
   masalah: string | null; // usulan tidak valid
   bentrok: string | null; // usulan bentrok dengan jadwal lain
@@ -34,6 +35,7 @@ export type ItemSimpan = Pick<
   | "mulaiJam"
   | "selesaiTanggal"
   | "selesaiJam"
+  | "ulang"
 >;
 
 export type HasilSimpan = {

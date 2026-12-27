@@ -23,7 +23,14 @@ const MAKS = 500;
 const CONTOH = [
   "tugas basis data deadline hari ini jam 20.00",
   "besok jam 3 sore rapat dengan dosen di ruang 204",
+  "tugas olahraga jam 6 pagi setiap hari selama seminggu",
 ];
+
+const LABEL_ULANG: Record<string, string> = {
+  "3hari": "Setiap hari selama 3 hari",
+  seminggu: "Setiap hari selama seminggu",
+  sebulan: "Setiap hari selama sebulan",
+};
 
 const BULAN = [
   "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
@@ -183,6 +190,7 @@ export default function FormAI({
         lokasi: u.lokasi,
         prioritas: u.prioritas,
         sepanjangHari: u.sepanjangHari,
+        ulang: u.ulang,
         mulaiTanggal: u.mulaiTanggal,
         mulaiJam: u.mulaiJam,
         selesaiTanggal: u.selesaiTanggal,
@@ -325,7 +333,9 @@ export default function FormAI({
                             Mulai {tgl(u.mulaiTanggal)}, {u.mulaiJam}
                           </Text>
                           <Text style={s.detail}>
-                            Tenggat {tgl(u.selesaiTanggal)}, {u.selesaiJam}
+                            {u.ulang && u.ulang !== "tidak"
+                              ? `Sampai jam ${u.selesaiJam} · ${LABEL_ULANG[u.ulang]}`
+                              : `Tenggat ${tgl(u.selesaiTanggal)}, ${u.selesaiJam}`}
                           </Text>
                           <Text style={s.detail}>
                             Prioritas {LABEL_PRIORITAS[u.prioritas]}

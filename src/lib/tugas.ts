@@ -13,6 +13,7 @@ export type TugasItem = {
   due_date: string | null;
   due_time: string | null;
   updated_at: string | null;
+  series_id: string | null;
 };
 
 export type HasilUbah = {
@@ -28,6 +29,7 @@ export type MasukanTugas = {
   mulaiJam: string;
   selesaiTanggal: string;
   selesaiJam: string;
+  ulang?: string;
 };
 
 const PRIORITAS = ["low", "medium", "high"];
@@ -65,6 +67,30 @@ export function periksaTugas(n: MasukanTugas): string | null {
   return null;
 }
 
+function geserTanggal(tanggal: string, n: number) {
+  const d = new Date(`${tanggal}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function jumlahHari(ulang: string | undefined, mulai: string) {
+  if (ulang === "3hari") return 3;
+  if (ulang === "seminggu") return 7;
+  if (ulang !== "sebulan") return 1;
+  // Sampai sehari sebelum tanggal yang sama di bulan depan
+  const [y, m, d] = mulai.split("-").map(Number);
+  const hariTerakhir = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const bulanDepan = Date.UTC(y, m, Math.min(d, hariTerakhir));
+  return Math.round((bulanDepan - Date.UTC(y, m - 1, d)) / 86_400_000);
+}
+
+// Hanya penanda rangkaian tugas berulang, bukan untuk keamanan
+function idSeri() {
+  return "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () =>
+    Math.floor(Math.random() * 16).toString(16)
+  );
+}
+
 export function useDaftarTugas() {
   const { session } = useAuth();
   const idUser = session?.user.id;
@@ -90,12 +116,12 @@ export function useDaftarTugas() {
       const { data, error } = await supabase
         .from("tasks")
         .select(
-          "id, title, status, priority, start_date, start_time, due_date, due_time, updated_at"
+          "id, title, status, priority, start_date, start_time, due_date, due_time, updated_at, series_id"
         )
         .eq("user_id", idUser)
         .order("due_date", { ascending: true })
         .order("due_time", { ascending: true, nullsFirst: false })
-        .limit(500);
+        .limit(1000);
 
       if (error) {
         setGalat(true);
@@ -169,15 +195,22 @@ export function useDaftarTugas() {
       const salah = periksaTugas(n);
       if (salah) return { ok: false, pesan: salah };
 
-      const { error } = await supabase.from("tasks").insert({
-        title: n.judul,
-        priority: n.prioritas,
-        due_date: n.selesaiTanggal,
-        due_time: n.selesaiJam,
-        start_date: n.mulaiTanggal,
-        start_time: n.mulaiJam,
-        source: "manual",
-      });
+      const hari = jumlahHari(n.ulang, n.mulaiTanggal);
+      const seri = hari > 1 ? idSeri() : null;
+
+      // Satu kali insert: kalau satu hari bentrok, tidak ada yang tersimpan
+      const { error } = await supabase.from("tasks").insert(
+        Array.from({ length: hari }, (_, i) => ({
+          title: n.judul,
+          priority: n.prioritas,
+          due_date: geserTanggal(n.selesaiTanggal, i),
+          due_time: n.selesaiJam,
+          start_date: geserTanggal(n.mulaiTanggal, i),
+          start_time: n.mulaiJam,
+          source: "manual",
+          series_id: seri,
+        }))
+      );
 
       if (error) {
         const awal = "BENTROK: ";
@@ -243,30 +276,32 @@ export function useDaftarTugas() {
   );
 
   const hapusTugas = useCallback(
-    async (id: string): Promise<HasilUbah> => {
+    async (id: string, seterusnya = false): Promise<HasilUbah> => {
       if (!idUser) {
         return { ok: false, pesan: "Sesi berakhir. Silakan masuk lagi." };
       }
-      const { data, error } = await supabase
-        .from("tasks")
-        .delete()
-        .eq("id", id)
-        .eq("user_id", idUser)
-        .select("id");
+      const asal = tugas?.find((t) => t.id === id);
+      const hapus = () =>
+        supabase.from("tasks").delete().eq("user_id", idUser);
 
-      if (error) {
+      let hasil = await hapus().eq("id", id).select("id");
+
+      // Hari berikutnya yang sudah selesai tetap disimpan sebagai riwayat
+      if (!hasil.error && seterusnya && asal?.series_id && asal.due_date) {
+        hasil = await hapus()
+          .eq("series_id", asal.series_id)
+          .gt("due_date", asal.due_date)
+          .neq("status", "done")
+          .select("id");
+      }
+
+      await muat();
+      if (hasil.error) {
         return { ok: false, pesan: "Tugas gagal dihapus. Coba lagi." };
       }
-      if (!data || data.length === 0) {
-        return {
-          ok: false,
-          pesan: "Tugas tidak ditemukan atau tidak bisa dihapus.",
-        };
-      }
-      setTugas((prev) => (prev ? prev.filter((t) => t.id !== id) : prev));
       return { ok: true, pesan: "Tugas dihapus." };
     },
-    [idUser]
+    [idUser, muat, tugas]
   );
 
   return {

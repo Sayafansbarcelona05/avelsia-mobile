@@ -1,18 +1,18 @@
 import { useState } from "react";
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import {
-    periksaTugas,
-    type HasilUbah,
-    type MasukanTugas,
-    type TugasItem,
+  periksaTugas,
+  type HasilUbah,
+  type MasukanTugas,
+  type TugasItem,
 } from "../../lib/tugas";
 import { C } from "../dashboard/panel-kartu";
 import { LembarBawah } from "./lembar-bawah";
@@ -62,6 +62,13 @@ function Tombol({
   );
 }
 
+const PENGULANGAN = [
+  { nilai: "tidak", label: "Tidak berulang" },
+  { nilai: "3hari", label: "3 hari" },
+  { nilai: "seminggu", label: "Seminggu" },
+  { nilai: "sebulan", label: "Sebulan" },
+];
+
 // Tanpa prop "tugas" = mode tambah. Dengan prop "tugas" = mode edit.
 export default function FormTugas({
   terbuka,
@@ -86,6 +93,7 @@ export default function FormTugas({
   const [selesaiJam, setSelesaiJam] = useState(awal.selesaiJam);
   const [prioritas, setPrioritas] = useState(awal.prioritas);
   const [konfirmasi, setKonfirmasi] = useState(false);
+  const [ulang, setUlang] = useState("tidak");
   const [proses, setProses] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
 
@@ -99,6 +107,7 @@ export default function FormTugas({
     setSelesaiJam(a.selesaiJam);
     setPrioritas(a.prioritas);
     setKonfirmasi(false);
+    setUlang("tidak");
     setProses(false);
     setGalat(null);
     onSelesaiTutup?.();
@@ -109,8 +118,9 @@ export default function FormTugas({
     prioritas,
     mulaiTanggal,
     mulaiJam,
-    selesaiTanggal,
+    selesaiTanggal: ulang === "tidak" ? selesaiTanggal : mulaiTanggal,
     selesaiJam,
+    ulang,
   });
 
   function tutup() {
@@ -230,6 +240,32 @@ export default function FormTugas({
               />
             </View>
 
+            {!edit ? (
+              <View>
+                <Text style={s.label}>Pengulangan (setiap hari)</Text>
+                <View style={s.pilihanUlang}>
+                  {PENGULANGAN.map((p) => (
+                    <Pressable
+                      key={p.nilai}
+                      onPress={() => setUlang(p.nilai)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: ulang === p.nilai }}
+                      style={[s.chip, ulang === p.nilai && s.chipAktif]}
+                    >
+                      <Text
+                        style={[
+                          s.teksChip,
+                          { color: ulang === p.nilai ? C.ink : C.snow },
+                        ]}
+                      >
+                        {p.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
             <View style={s.baris}>
               <PilihTanggal
                 label="Tanggal mulai"
@@ -244,11 +280,13 @@ export default function FormTugas({
             </View>
 
             <View style={s.baris}>
-              <PilihTanggal
-                label="Tanggal selesai"
-                value={selesaiTanggal}
-                onChange={setSelesaiTanggal}
-              />
+              {ulang === "tidak" ? (
+                <PilihTanggal
+                  label="Tanggal selesai"
+                  value={selesaiTanggal}
+                  onChange={setSelesaiTanggal}
+                />
+              ) : null}
               <PilihJam
                 label="Jam selesai"
                 value={selesaiJam}
@@ -311,6 +349,21 @@ const s = StyleSheet.create({
     color: C.snow,
   },
   baris: { flexDirection: "row", gap: 12 },
+  pilihanUlang: {
+    marginTop: 6,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  chip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: C.line,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  chipAktif: { backgroundColor: C.aqua, borderColor: C.aqua },
+  teksChip: { fontSize: 13, fontWeight: "500" },
   galat: {
     padding: 12,
     borderRadius: 12,
