@@ -15,6 +15,7 @@ import IkonMata from "../../components/ikon-mata";
 import DialogHapus, {
   type TargetHapus,
 } from "../../components/keuangan/dialog-hapus";
+import FormAIKeuangan from "../../components/keuangan/form-ai-keuangan";
 import FormAnggaran from "../../components/keuangan/form-anggaran";
 import FormEkspor from "../../components/keuangan/form-ekspor";
 import FormTransaksi from "../../components/keuangan/form-transaksi";
@@ -447,6 +448,7 @@ export default function Keuangan() {
   const [formTransaksi, setFormTransaksi] = useState(false);
   const [formAnggaran, setFormAnggaran] = useState(false);
   const [formEkspor, setFormEkspor] = useState(false);
+  const [formAI, setFormAI] = useState(false);
   const [targetArsip, setTargetArsip] = useState<TargetHapus | null>(null);
   const { session } = useAuth();
   const userId = session?.user.id ?? "";
@@ -600,6 +602,13 @@ export default function Keuangan() {
             ]}
           >
             <Text style={s.teksTombolTransaksi}>+ Transaksi</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setFormAI(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.tombolAI, pressed && { opacity: 0.8 }]}
+          >
+            <Text style={s.teksTombolAI}>✦ Tambah dengan AI</Text>
           </Pressable>
         </View>
       </View>
@@ -984,6 +993,11 @@ export default function Keuangan() {
       saldoTanpaTujuan={data.saldoTanpaTujuan}
       mataUang={data.mataUang}
     />
+    <FormAIKeuangan
+      terbuka={formAI}
+      onTutup={() => setFormAI(false)}
+      onTersimpan={muat}
+    />
     <DialogHapus
       target={targetArsip}
       onTutup={() => setTargetArsip(null)}
@@ -1249,6 +1263,16 @@ const s = StyleSheet.create({
     backgroundColor: C.aqua,
   },
   teksTombolTransaksi: { fontSize: 13, fontWeight: "600", color: C.ink },
+  tombolAI: {
+    flex: 1,
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: C.line,
+  },
+  teksTombolAI: { fontSize: 13, fontWeight: "600", color: C.snow },
   tombolAtur: {
     paddingHorizontal: 10,
     paddingVertical: 3,
