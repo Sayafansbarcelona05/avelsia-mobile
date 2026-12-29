@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
@@ -17,6 +17,8 @@ import {
   KartuTugas,
 } from "../../components/dashboard/kartu-ringkas";
 import KartuSkorRingkas from "../../components/dashboard/kartu-skor-ringkas";
+import { WadahToast } from "../../components/toast";
+import FormAI from "../../components/tugas/form-ai";
 import { useAuth } from "../../lib/auth";
 import { useDashboard } from "../../lib/dashboard";
 
@@ -27,6 +29,7 @@ const AQUA = "#32D9FF";
 export default function Beranda() {
   const { session } = useAuth();
   const { data, memuat, menyegarkan, galat, muat, segarkan } = useDashboard();
+  const [bukaAI, setBukaAI] = useState(false);
 
   // Muat ulang setiap kali tab Beranda dibuka
   useFocusEffect(
@@ -42,6 +45,7 @@ export default function Beranda() {
   const namaSapaan = data?.username || (namaLengkap.trim().split(/\s+/)[0] ?? "");
 
   return (
+    <>
     <ScrollView
       style={s.layar}
       contentContainerStyle={s.isi}
@@ -58,7 +62,7 @@ export default function Beranda() {
     >
       {data ? (
         <>
-          <BarTanggal data={data} />
+          <BarTanggal data={data} onTambahAI={() => setBukaAI(true)} />
           <Banner data={data} namaSapaan={namaSapaan} />
           <KartuTugas data={data} />
           <KartuJadwal data={data} />
@@ -79,6 +83,9 @@ export default function Beranda() {
         </Text>
       )}
     </ScrollView>
+    <FormAI terbuka={bukaAI} onTutup={() => setBukaAI(false)} onTersimpan={muat} />
+    <WadahToast />
+    </>
   );
 }
 

@@ -72,7 +72,13 @@ function PilStat({
   );
 }
 
-export function BarTanggal({ data }: { data: DataDashboard }) {
+export function BarTanggal({
+  data,
+  onTambahAI,
+}: {
+  data: DataDashboard;
+  onTambahAI: () => void;
+}) {
   const router = useRouter();
   const acaraSelesai = data.agenda.filter((e) => e.status === "completed").length;
 
@@ -90,6 +96,21 @@ export function BarTanggal({ data }: { data: DataDashboard }) {
           label="agenda selesai"
           onPress={() => router.navigate("/kalender" as never)}
         />
+        <Pressable onPress={onTambahAI} accessibilityRole="button" style={s.tombolAI}>
+          <Svg
+            width={14}
+            height={14}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={SNOW}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <Path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 16v4M17 18h4" />
+          </Svg>
+          <Text style={s.teksAI}>Tambah dengan AI</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -294,6 +315,17 @@ const s = StyleSheet.create({
   },
   nilaiPil: { fontSize: 12, fontWeight: "700", color: SNOW },
   labelPil: { fontSize: 12, color: MIST },
+  tombolAI: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: LINE,
+  },
+  teksAI: { fontSize: 12, fontWeight: "600", color: SNOW },
 
   banner: {
     borderRadius: 24,
