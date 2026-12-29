@@ -16,6 +16,7 @@ import {
   KartuJadwal,
   KartuTugas,
 } from "../../components/dashboard/kartu-ringkas";
+import KartuSkorRingkas from "../../components/dashboard/kartu-skor-ringkas";
 import { useAuth } from "../../lib/auth";
 import { useDashboard } from "../../lib/dashboard";
 
@@ -64,6 +65,7 @@ export default function Beranda() {
           <KartuBelajar data={data} />
           <KartuAnggaran data={data} />
           <KartuIde data={data} />
+          <KartuSkorRingkas data={data} />
         </>
       ) : memuat ? (
         <View style={s.tengah}>
