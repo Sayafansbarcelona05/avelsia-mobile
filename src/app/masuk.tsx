@@ -266,9 +266,8 @@ export default function Masuk() {
             <Image
               source={LOGO}
               style={{ width: LEBAR_LOGO, height: TINGGI_LOGO }}
-              accessibilityLabel="Avelsia beta"
+              accessibilityLabel="Avelsia"
             />
-            <Text style={s.beta}>beta</Text>
           </View>
 
           <Text style={s.headerTeks}>
@@ -438,7 +437,7 @@ export default function Masuk() {
         {keyboardTampil ? null : (
           <View style={[s.footer, { paddingBottom: insets.bottom + 16 }]}>
             <Text style={s.legal}>
-              Dengan melanjutkan, kamu menyetujui{" "}
+              Dengan melanjutkan, kamu menyatakan berusia minimal 18 tahun dan menyetujui{" "}
               <Text
                 style={s.legalTautan}
                 onPress={() => Linking.openURL(`${SITUS}/syarat-ketentuan`)}

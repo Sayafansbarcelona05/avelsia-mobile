@@ -156,7 +156,11 @@ export async function gantiKataSandi(
   }
 }
 
-export async function hapusAkunSaya(konfirmasi: string): Promise<HasilProfil> {
+export async function hapusAkunSaya(
+  konfirmasi: string,
+  sandi: string = "",
+  captchaToken: string = "",
+): Promise<HasilProfil> {
   const { data: sesi } = await supabase.auth.getSession();
   const token = sesi.session?.access_token;
   if (!token) return { ok: false, pesan: "Sesi berakhir. Silakan masuk lagi." };
@@ -170,7 +174,7 @@ export async function hapusAkunSaya(konfirmasi: string): Promise<HasilProfil> {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ konfirmasi }),
+      body: JSON.stringify({ konfirmasi, sandi, captchaToken }),
       signal: pengendali.signal,
     });
     const data: unknown = await res.json().catch(() => null);

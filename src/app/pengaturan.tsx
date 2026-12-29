@@ -23,6 +23,7 @@ import { useAuth } from "../lib/auth";
 import { gantiFoto, hapusFotoSaya } from "../lib/foto-aksi";
 import { useProfil } from "../lib/profil";
 import { OPSI_ZONA } from "../lib/profil-aksi";
+import { unduhData } from "../lib/unduh-data";
 
 const INK = "#080B16";
 const SURFACE = "#0F1527";
@@ -103,6 +104,22 @@ function BarisSakelar({
   );
 }
 
+function BarisUnduh({ sibuk, onUnduh }: { sibuk: boolean; onUnduh: () => void }) {
+  return (
+    <View style={s.baris}>
+      <Text style={s.labelBaris}>Unduh data saya</Text>
+      <Pressable
+        onPress={onUnduh}
+        disabled={sibuk}
+        accessibilityRole="button"
+        style={[s.tombolUbah, sibuk && { opacity: 0.6 }]}
+      >
+        <Text style={s.teksUbah}>{sibuk ? "Menyiapkan..." : "Unduh"}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Kartu({ judul, children }: { judul: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
@@ -124,6 +141,15 @@ export default function Pengaturan() {
   const [formHapus, setFormHapus] = useState(false);
   const [fotoSibuk, setFotoSibuk] = useState(false);
   const [formHapusFoto, setFormHapusFoto] = useState(false);
+  const [unduhSibuk, setUnduhSibuk] = useState(false);
+
+  async function unduh() {
+    if (unduhSibuk) return;
+    setUnduhSibuk(true);
+    const h = await unduhData();
+    setUnduhSibuk(false);
+    if (!h.ok) Alert.alert("Unduh data", h.pesan);
+  }
 
   const email = session?.user.email ?? "";
   const nama = profil.username || email.split("@")[0] || "Akun saya";
@@ -280,9 +306,9 @@ export default function Pengaturan() {
 
         <KartuPerangkat zona={profil.zona} />
 
-        <Text style={s.catatan}>
-          Mengubah foto dari HP segera hadir. Untuk sekarang, ubah lewat web.
-        </Text>
+        <Kartu judul="Data">
+          <BarisUnduh sibuk={unduhSibuk} onUnduh={unduh} />
+        </Kartu>
 
         <Pressable onPress={keluar} style={s.tombolKeluar}>
           <Text style={s.teksKeluar}>Keluar</Text>
