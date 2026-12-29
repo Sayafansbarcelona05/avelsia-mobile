@@ -21,6 +21,7 @@ const MENU: Record<string, { label: string; warna: string; teks: string }> = {
   tugas: { label: "Tugas", warna: AQUA, teks: INK },
   belajar: { label: "Belajar", warna: BRAND, teks: SNOW },
   keuangan: { label: "Keuangan", warna: AQUA, teks: INK },
+  jurnal: { label: "Jurnal", warna: LILAC, teks: INK },
 };
 
 // Ikon yang sama dengan sidebar web
@@ -40,6 +41,9 @@ const IKON: Record<string, ReactNode> = {
   ),
   belajar: (
     <Path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+  ),
+  jurnal: (
+    <Path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 8h5" />
   ),
   keuangan: (
     <>

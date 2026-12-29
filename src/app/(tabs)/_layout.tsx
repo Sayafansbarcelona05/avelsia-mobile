@@ -16,6 +16,7 @@ export default function TabLayout() {
       <Tabs.Screen name="kalender" options={{ title: "Kalender" }} />
       <Tabs.Screen name="tugas" options={{ title: "Tugas" }} />
       <Tabs.Screen name="belajar" options={{ title: "Belajar" }} />
+      <Tabs.Screen name="jurnal" options={{ title: "Jurnal" }} />
       <Tabs.Screen name="keuangan" options={{ title: "Keuangan" }} />
     </Tabs>
   );
