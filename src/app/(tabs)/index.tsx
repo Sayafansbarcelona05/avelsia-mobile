@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Banner, BarTanggal } from "../../components/dashboard/banner";
 import KartuBelajar from "../../components/dashboard/kartu-belajar";
+import KartuIde from "../../components/dashboard/kartu-ide";
 import {
   KartuAnggaran,
   KartuJadwal,
@@ -62,6 +63,7 @@ export default function Beranda() {
           <KartuJadwal data={data} />
           <KartuBelajar data={data} />
           <KartuAnggaran data={data} />
+          <KartuIde data={data} />
         </>
       ) : memuat ? (
         <View style={s.tengah}>

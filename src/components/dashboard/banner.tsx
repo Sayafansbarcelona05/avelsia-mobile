@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 import type { DataDashboard } from "../../lib/dashboard";
 import { sapaan, tanggalPanjang } from "../../lib/waktu";
+import PesanSemangat from "./motivasi";
 
 const INK = "#080B16";
 const SURFACE = "#0F1527";
@@ -271,6 +272,8 @@ export function Banner({
           onPress={ke("/tugas")}
         />
       </ScrollView>
+
+      <PesanSemangat data={data} />
     </View>
   );
 }

@@ -1,5 +1,5 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -111,6 +111,14 @@ export default function Jurnal() {
   const nomor = useRef(0);
   const ideRef = useRef<AksiIde>(null);
   const [tab, setTab] = useState<"jurnal" | "ide">("jurnal");
+  const router = useRouter();
+  const { tab: tabAwal } = useLocalSearchParams<{ tab?: string }>();
+
+  useEffect(() => {
+    if (tabAwal !== "ide") return;
+    setTab("ide");
+    router.setParams({ tab: undefined });
+  }, [tabAwal, router]);
 
   const muat = useCallback(async () => {
     if (!userId) return;
