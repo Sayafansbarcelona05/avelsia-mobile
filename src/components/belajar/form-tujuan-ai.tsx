@@ -31,6 +31,7 @@ import { C } from "../dashboard/panel-kartu";
 import { toast } from "../toast";
 import { LembarBawah } from "../tugas/lembar-bawah";
 import { Centang, EditorTopik, kolom } from "./editor-topik";
+import TabDokumen from "./tab-dokumen";
 
 const MAKS = 500;
 
@@ -828,6 +829,16 @@ export default function FormTujuanAI({
               nilai={jadwal}
               onUbah={(p) => setJadwal((a) => ({ ...a, ...p }))}
               nonaktif={sibuk}
+            />
+
+            <View style={{ height: 1, backgroundColor: C.line }} />
+            <TabDokumen
+              ringkas
+              goalId={null}
+              onBerubah={(id) => {
+                onTutup();
+                Promise.resolve(onTersimpan(id)).catch(() => {});
+              }}
             />
 
             {sibuk ? (

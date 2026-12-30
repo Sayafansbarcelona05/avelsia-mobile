@@ -60,6 +60,7 @@ import {
   TambahTopikAI,
   type TargetPecah,
 } from "../../components/belajar/panel-topik-ai";
+import TabDokumen from "../../components/belajar/tab-dokumen";
 import { C } from "../../components/dashboard/panel-kartu";
 import { toast, WadahToast } from "../../components/toast";
 import { useAuth } from "../../lib/auth";
@@ -734,7 +735,7 @@ export default function DetailTujuan() {
     muat,
     segarkan,
   } = useDetailTujuan(id);
-  const [tab, setTab] = useState<"topik" | "sesi">("topik");
+  const [tab, setTab] = useState<"topik" | "sesi" | "dokumen">("topik");
 
   const { session } = useAuth();
   const idUser = session?.user.id ?? "";
@@ -1089,9 +1090,21 @@ export default function DetailTujuan() {
               <Text style={s.teksHitung}>{jumlahSesi}</Text>
             </View>
           </Pressable>
+          <Pressable
+            onPress={() => setTab("dokumen")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === "dokumen" }}
+            style={[s.tab, tab === "dokumen" && s.tabOn]}
+          >
+            <Text style={[s.teksTab, tab === "dokumen" && s.teksTabOn]}>
+              Dokumen
+            </Text>
+          </Pressable>
         </View>
 
-        {tab === "topik" ? (
+        {tab === "dokumen" ? (
+          <TabDokumen goalId={tujuan.id} onBerubah={muat} />
+        ) : tab === "topik" ? (
           <View style={s.panel}>
             <View style={[s.info, { gap: 8 }]}>
               <Text style={s.judulPanel}>Topik</Text>
@@ -1607,7 +1620,7 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   teksChip: { fontSize: 11, fontWeight: "600" },
 
-  barTab: { flexDirection: "row", gap: 8 },
+  barTab: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tab: {
     flexDirection: "row",
     alignItems: "center",
