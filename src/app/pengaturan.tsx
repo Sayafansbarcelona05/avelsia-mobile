@@ -310,6 +310,19 @@ export default function Pengaturan() {
           <BarisUnduh sibuk={unduhSibuk} onUnduh={unduh} />
         </Kartu>
 
+        <Kartu judul="Bantuan">
+          <View style={s.baris}>
+            <Text style={s.labelBaris}>Lapor bug</Text>
+            <Pressable
+              onPress={() => router.push("/lapor-bug" as never)}
+              accessibilityRole="button"
+              style={s.tombolUbah}
+            >
+              <Text style={s.teksUbah}>Buka</Text>
+            </Pressable>
+          </View>
+        </Kartu>
+
         <Pressable onPress={keluar} style={s.tombolKeluar}>
           <Text style={s.teksKeluar}>Keluar</Text>
         </Pressable>
