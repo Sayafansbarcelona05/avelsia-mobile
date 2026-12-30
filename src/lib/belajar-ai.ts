@@ -231,6 +231,20 @@ export async function simpanRencanaAI(
   return r.data as HasilSimpanRencana;
 }
 
+export type HasilCariRef =
+  | { ok: true; pesan: string }
+  | { ok: false; pesan: string; perluAktif?: boolean };
+
+export async function cariReferensiAI(
+  goalId: string,
+  topikId: string
+): Promise<HasilCariRef> {
+  const r = await kirim({ aksi: "cariReferensi", goalId, topikId });
+  if (!r.ok) return r;
+  if (typeof r.data.ok !== "boolean") return tidakDikenal;
+  return r.data as HasilCariRef;
+}
+
 export async function susunJadwalAI(
   draf: DrafTujuan,
   form: FormRencana

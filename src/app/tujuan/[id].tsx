@@ -23,6 +23,7 @@ import AksiTimer, {
 import AlarmSesi, {
   type InfoAlarm,
 } from "../../components/belajar/alarm-sesi";
+import CariReferensi from "../../components/belajar/cari-referensi";
 import DaftarReferensi, {
   type AksiRef,
 } from "../../components/belajar/daftar-referensi";
@@ -65,6 +66,7 @@ import { C } from "../../components/dashboard/panel-kartu";
 import { toast, WadahToast } from "../../components/toast";
 import { useAuth } from "../../lib/auth";
 import { formatTanggalPendek } from "../../lib/belajar";
+import { cariReferensiAI } from "../../lib/belajar-ai";
 import {
   buatSesi,
   buatTopik,
@@ -368,6 +370,7 @@ function BarisAnak({
             onEdit={(r) => aksiRef.ubah(a.topik.title, r)}
             onHapus={aksiRef.hapus}
           />
+          <CariReferensi onCari={() => aksiRef.cari(a.topik.id)} />
           <Pressable
             onPress={() =>
               onKelola({
@@ -489,6 +492,9 @@ function KartuTopik({
               items: referensi.get(x.topik.id) ?? [],
             }))}
           />
+          {n.anak.length === 0 ? (
+            <CariReferensi onCari={() => aksiRef.cari(n.topik.id)} />
+          ) : null}
           <Pressable
             onPress={() =>
               onKelola({
@@ -868,6 +874,15 @@ export default function DetailTujuan() {
     ubah: (judul, r) =>
       setFormReferensi({ mode: "edit", topikJudul: judul, referensi: r }),
     hapus: async (rid) => hasilAksi(await hapusReferensi(idUser, rid)),
+    cari: async (topicId) => {
+      if (!tujuan) return { ok: false, pesan: "Terjadi kesalahan. Coba lagi." };
+      const h = await cariReferensiAI(tujuan.id, topicId);
+      if (h.ok) {
+        toast.sukses(h.pesan);
+        await muat();
+      }
+      return h;
+    },
   };
 
   async function simpanReferensi(n: MasukanReferensi): Promise<HasilBelajar> {

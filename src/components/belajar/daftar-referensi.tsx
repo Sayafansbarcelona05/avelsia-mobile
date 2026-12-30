@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import type { HasilCariRef } from "../../lib/belajar-ai";
 import type { HasilBelajar } from "../../lib/belajar-aksi";
 import type { RefTopik } from "../../lib/belajar-detail";
 import { C } from "../dashboard/panel-kartu";
@@ -27,6 +28,7 @@ export type AksiRef = {
   tambah: (topicId: string, judul: string) => void;
   ubah: (judul: string, r: RefTopik) => void;
   hapus: (id: string) => Promise<HasilBelajar>;
+  cari: (topicId: string) => Promise<HasilCariRef>;
 };
 
 function bisaDibuka(url: string | null): url is string {
