@@ -1,31 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import {
-    simpanRencanaAI,
-    susunRencanaAI,
-    type PayloadSimpanRencana,
-    type RencanaUsulan,
+  simpanRencanaAI,
+  susunRencanaAI,
+  type PayloadSimpanRencana,
+  type RencanaUsulan,
 } from "../../lib/belajar-ai";
 import {
-    bangunSub,
-    bangunTopik,
-    periksaPengaturan,
-    sesiKeEd,
-    subKeEd,
-    tglId,
-    topikKeEd,
-    type PengaturanJadwalEd,
-    type SesiEd,
-    type SubEd,
-    type TopikEd,
+  bangunSub,
+  bangunTopik,
+  periksaPengaturan,
+  sesiKeEd,
+  subKeEd,
+  tglId,
+  topikKeEd,
+  type PengaturanJadwalEd,
+  type SesiEd,
+  type SubEd,
+  type TopikEd,
 } from "../../lib/belajar-ai-ed";
 import { C } from "../dashboard/panel-kartu";
 import { Centang, EditorTopik, kolom } from "./editor-topik";
@@ -42,7 +42,11 @@ export default function LangkahRencana({
   jadwal,
   onSibuk,
   onSelesai,
+  pengantar = "Topik sudah tersimpan.",
+  labelBatal = "Lewati",
 }: {
+  pengantar?: string;
+  labelBatal?: string;
   goalId: string;
   jadwal: PengaturanJadwalEd;
   onSibuk: (v: boolean) => void;
@@ -77,7 +81,11 @@ export default function LangkahRencana({
     });
     tandaiSibuk(false);
     if (!h.ok) {
-      setPesan(h.pesan);
+      setPesan(
+        h.perluAktif
+          ? "AI belum diaktifkan. Aktifkan dulu di Pengaturan."
+          : h.pesan
+      );
       return;
     }
     const r = h.rencana;
@@ -212,7 +220,7 @@ export default function LangkahRencana({
         keyboardDismissMode="on-drag"
       >
         <Text style={s.ket}>
-          Topik sudah tersimpan. Jam belajar {jadwal.jamMulai} sampai{" "}
+          {pengantar} Jam belajar {jadwal.jamMulai} sampai{" "}
           {jadwal.jamSelesai}, {jadwal.durasi} menit per sesi.
         </Text>
 
@@ -334,7 +342,7 @@ export default function LangkahRencana({
           accessibilityRole="button"
           style={[s.tombol, s.garis, sibuk && { opacity: 0.6 }]}
         >
-          <Text style={s.teksGaris}>Lewati</Text>
+          <Text style={s.teksGaris}>{labelBatal}</Text>
         </Pressable>
         <Pressable
           onPress={rencana ? simpan : susun}

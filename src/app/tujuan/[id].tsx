@@ -56,6 +56,7 @@ import MenuTopik, {
   type KelolaTopik,
 } from "../../components/belajar/menu-topik";
 import PanduanSingkat from "../../components/belajar/panduan-singkat";
+import PanelRencanaAI from "../../components/belajar/panel-rencana-ai";
 import {
   PecahTopikAI,
   TambahTopikAI,
@@ -787,6 +788,7 @@ export default function DetailTujuan() {
   const [tesTarget, setTesTarget] = useState<TargetTes | null>(null);
   const [targetPecah, setTargetPecah] = useState<TargetPecah | null>(null);
   const [aiTopik, setAiTopik] = useState(false);
+  const [aiRencana, setAiRencana] = useState(false);
   const [formReferensi, setFormReferensi] =
     useState<KonfigFormReferensi | null>(null);
   const setelahTesTutup = useRef<(() => void) | null>(null);
@@ -1199,6 +1201,13 @@ export default function DetailTujuan() {
                 Tambah topik dengan AI
               </Text>
             </Pressable>
+            <Pressable
+              onPress={() => setAiRencana(true)}
+              accessibilityRole="button"
+              style={[s.tombolKelola, { marginTop: 10 }]}
+            >
+              <Text style={s.teksKelola}>Susun rencana dengan AI</Text>
+            </Pressable>
             {r.pohon.length === 0 ? (
               <View style={s.kosong}>
                 <Text style={s.teksKosong}>Belum ada topik.</Text>
@@ -1296,6 +1305,14 @@ export default function DetailTujuan() {
         konfig={formReferensi}
         onTutup={() => setFormReferensi(null)}
         onSimpan={simpanReferensi}
+      />
+      <PanelRencanaAI
+        terbuka={aiRencana}
+        goalId={tujuan.id}
+        targetDate={tujuan.target_date}
+        menitMingguan={tujuan.weekly_minutes}
+        onTutup={() => setAiRencana(false)}
+        onTersimpan={muat}
       />
       <TambahTopikAI
         terbuka={aiTopik}
