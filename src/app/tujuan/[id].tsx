@@ -310,6 +310,27 @@ function PilBuka({ buka }: { buka: boolean }) {
   );
 }
 
+function TombolSesi({
+  jumlah,
+  onPress,
+}: {
+  jumlah: number;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={[s.tombolKelola, { flexDirection: "row", gap: 6 }]}
+    >
+      <IkonJam warna={C.mist} ukuran={14} />
+      <Text style={s.teksKelola}>
+        Sesi{jumlah > 0 ? ` (${jumlah})` : ""}
+      </Text>
+    </Pressable>
+  );
+}
+
 function BarisAnak({
   aksiRef,
   referensi,
@@ -319,7 +340,9 @@ function BarisAnak({
   warna,
   hariIni,
   onKelola,
+  onSesi,
 }: {
+  onSesi: () => void;
   a: NodeAnak;
   referensi: RefTopik[];
   aksiRef: AksiRef;
@@ -371,6 +394,7 @@ function BarisAnak({
             onHapus={aksiRef.hapus}
           />
           <CariReferensi onCari={() => aksiRef.cari(a.topik.id)} />
+          <TombolSesi jumlah={a.jadwal.length} onPress={onSesi} />
           <Pressable
             onPress={() =>
               onKelola({
@@ -404,7 +428,9 @@ function KartuTopik({
   jumlah,
   hariIni,
   onKelola,
+  onSesi,
 }: {
+  onSesi: () => void;
   n: NodeTopik;
   referensi: Map<string, RefTopik[]>;
   onPecah: (t: TargetPecah) => void;
@@ -495,6 +521,7 @@ function KartuTopik({
           {n.anak.length === 0 ? (
             <CariReferensi onCari={() => aksiRef.cari(n.topik.id)} />
           ) : null}
+          <TombolSesi jumlah={n.jadwal.length} onPress={onSesi} />
           <Pressable
             onPress={() =>
               onKelola({
@@ -526,6 +553,7 @@ function KartuTopik({
                   warna={warna}
                   hariIni={hariIni}
                   onKelola={onKelola}
+                  onSesi={onSesi}
                 />
               ))}
             </Bagian>
@@ -742,6 +770,15 @@ export default function DetailTujuan() {
     segarkan,
   } = useDetailTujuan(id);
   const [tab, setTab] = useState<"topik" | "sesi" | "dokumen">("topik");
+  const gulir = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
+  const posisiTab = useRef(0);
+
+  function keTabSesi() {
+    setTab("sesi");
+    requestAnimationFrame(() =>
+      gulir.current?.scrollTo({ y: posisiTab.current, animated: true })
+    );
+  }
 
   const { session } = useAuth();
   const idUser = session?.user.id ?? "";
@@ -965,6 +1002,7 @@ export default function DetailTujuan() {
     <View style={[s.layar, { paddingTop: insets.top }]}>
       {header}
       <ScrollView
+        ref={gulir}
         style={{ flex: 1 }}
         contentContainerStyle={[s.isi, { paddingBottom: insets.bottom + 32 }]}
         refreshControl={
@@ -1080,7 +1118,12 @@ export default function DetailTujuan() {
         </View>
 
         {/* Tab Topik / Sesi belajar */}
-        <View style={s.barTab}>
+        <View
+          style={s.barTab}
+          onLayout={(e) => {
+            posisiTab.current = e.nativeEvent.layout.y;
+          }}
+        >
           <Pressable
             onPress={() => setTab("topik")}
             accessibilityRole="tab"
@@ -1176,6 +1219,7 @@ export default function DetailTujuan() {
                     aksiRef={aksiRef}
                     onPecah={setTargetPecah}
                     onKelola={bukaMenuTopik}
+                    onSesi={keTabSesi}
                   />
                 ))}
               </View>
