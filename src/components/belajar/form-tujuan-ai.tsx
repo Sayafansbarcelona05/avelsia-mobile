@@ -834,6 +834,7 @@ export default function FormTujuanAI({
             <View style={{ height: 1, backgroundColor: C.line }} />
             <TabDokumen
               ringkas
+              jadwal={jadwal}
               goalId={null}
               onBerubah={(id) => {
                 onTutup();

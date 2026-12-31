@@ -1,24 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
+import { JADWAL_AWAL, type PengaturanJadwalEd } from "../../lib/belajar-ai-ed";
 import {
-    konfirmasiDokumen,
-    muatAnalisis,
-    simpanKoreksi,
-    type AnalisisDok,
-    type TopikDok,
+  konfirmasiDokumen,
+  muatAnalisis,
+  simpanKoreksi,
+  type AnalisisDok,
+  type TopikDok,
 } from "../../lib/dokumen";
 import { C } from "../dashboard/panel-kartu";
 import { toast } from "../toast";
 import { LembarBawah } from "../tugas/lembar-bawah";
 import { kolom } from "./editor-topik";
+import LangkahRencana from "./langkah-rencana";
 
 const MAKS_TOPIK = 30;
 
@@ -28,9 +30,11 @@ export default function TinjauDokumen({
   docId,
   namaFile,
   goalId,
+  jadwal = JADWAL_AWAL,
   onTutup,
   onTersimpan,
 }: {
+  jadwal?: PengaturanJadwalEd;
   docId: string | null; // null = panel tertutup
   namaFile: string;
   goalId: string | null; // null = buat tujuan baru
@@ -46,6 +50,8 @@ export default function TinjauDokumen({
   const [sibuk, setSibuk] = useState(false);
   const kidBerikut = useRef(1);
   const hasilSimpan = useRef<{ pesan: string; goalId: string | null } | null>(null);
+  const [rencanaGoal, setRencanaGoal] = useState<string | null>(null);
+  const [sibukRencana, setSibukRencana] = useState(false);
 
   useEffect(() => {
     if (!docId) return;
@@ -71,7 +77,7 @@ export default function TinjauDokumen({
   }, [docId]);
 
   function tutup() {
-    if (!sibuk) onTutup();
+    if (!sibuk && !sibukRencana) onTutup();
   }
 
   // Dijalankan setelah panel selesai menutup
@@ -80,6 +86,8 @@ export default function TinjauDokumen({
     hasilSimpan.current = null;
     setInfo(null);
     setSibuk(false);
+    setRencanaGoal(null);
+    setSibukRencana(false);
     if (h) {
       toast.sukses(h.pesan);
       Promise.resolve(onTersimpan(h.goalId)).catch(() => {});
@@ -141,16 +149,35 @@ export default function TinjauDokumen({
       goalId: r.goalId ?? goalId,
     };
     setSibuk(false);
+    const tujuanId = r.goalId ?? goalId;
+    if (tujuanId && !r.sudah) {
+      setRencanaGoal(tujuanId);
+      return;
+    }
     onTutup();
   }
 
   return (
     <LembarBawah terbuka={docId !== null} onTutup={tutup} onSelesaiTutup={selesai}>
       <View style={s.kepala}>
-        <Text style={s.judul}>Periksa hasilnya</Text>
+        <Text style={s.judul}>
+          {rencanaGoal ? "Periksa rencana belajar" : "Periksa hasilnya"}
+        </Text>
         <Text style={s.redup} numberOfLines={2}>{namaFile}</Text>
       </View>
 
+      {rencanaGoal ? (
+        <LangkahRencana
+          goalId={rencanaGoal}
+          jadwal={jadwal}
+          onSibuk={setSibukRencana}
+          onSelesai={(p) => {
+            if (p && hasilSimpan.current) hasilSimpan.current.pesan = p;
+            onTutup();
+          }}
+        />
+      ) : (
+        <>
       <ScrollView
         style={{ flexShrink: 1 }}
         contentContainerStyle={s.isi}
@@ -281,6 +308,8 @@ export default function TinjauDokumen({
           </Pressable>
         ) : null}
       </View>
+        </>
+      )}
     </LembarBawah>
   );
 }

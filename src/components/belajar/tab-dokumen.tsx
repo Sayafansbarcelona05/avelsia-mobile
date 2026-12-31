@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { aktifkanAI } from "../../lib/ai-tugas";
+import type { PengaturanJadwalEd } from "../../lib/belajar-ai-ed";
 import {
-    hapusDokumen,
-    muatDokumen,
-    pilihBerkas,
-    prosesDokumen,
-    unggahBerkas,
-    type Dok,
-    type KuotaDok,
+  hapusDokumen,
+  muatDokumen,
+  pilihBerkas,
+  prosesDokumen,
+  unggahBerkas,
+  type Dok,
+  type KuotaDok,
 } from "../../lib/dokumen";
 import { C } from "../dashboard/panel-kartu";
 import { toast } from "../toast";
@@ -60,7 +61,9 @@ export default function TabDokumen({
   goalId,
   onBerubah,
   ringkas = false,
+  jadwal,
 }: {
+  jadwal?: PengaturanJadwalEd;
   goalId: string | null;
   onBerubah: (goalIdBaru: string | null) => void | Promise<unknown>;
   ringkas?: boolean;
@@ -253,9 +256,10 @@ export default function TabDokumen({
         docId={tinjau?.id ?? null}
         namaFile={namaTinjau}
         goalId={goalId}
+        jadwal={jadwal}
         onTutup={() => setTinjau(null)}
         onTersimpan={async (id) => {
-          await muat();
+          void muat();
           await onBerubah(id);
         }}
       />

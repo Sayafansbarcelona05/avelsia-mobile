@@ -264,3 +264,38 @@ export async function simpanTujuanJadwalAI(
   if (typeof r.data.ok !== "boolean") return tidakDikenal;
   return r.data as HasilSimpanTujuanJadwal;
 }
+
+export type RencanaUsulan = {
+  topikBaru: {
+    kid: string;
+    judul: string;
+    menit: number | null;
+    sub: { kid: string; judul: string; menit: number }[];
+  }[];
+  tambahan: {
+    kid: string;
+    indukId: string;
+    indukJudul: string;
+    sub: { kid: string; judul: string; menit: number }[];
+  }[];
+  sesi: SesiUsulan[];
+  belumTerjadwal: { nama: string; menit: number }[];
+  catatan: string;
+  awal: string;
+  akhir: string;
+  form: FormRencana;
+};
+
+export type HasilSusunRencana =
+  | { ok: true; rencana: RencanaUsulan }
+  | { ok: false; pesan: string; perluAktif?: boolean };
+
+export async function susunRencanaAI(
+  goalId: string,
+  form: FormRencana
+): Promise<HasilSusunRencana> {
+  const r = await kirim({ aksi: "susunRencana", goalId, form });
+  if (!r.ok) return r;
+  if (typeof r.data.ok !== "boolean") return tidakDikenal;
+  return r.data as HasilSusunRencana;
+}
