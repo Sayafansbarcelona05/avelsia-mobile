@@ -6,6 +6,8 @@ import type { DataDashboard } from "../../lib/dashboard";
 import { akhirJam, formatHari, formatMenit, keMenit } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
 import { formatJam } from "../../lib/waktu";
+import FormTujuanAI from "../belajar/form-tujuan-ai";
+import { IkonKilau } from "../belajar/ikon";
 import { C, PanelKartu, TagTitik } from "./panel-kartu";
 
 const BATAS = 4;
@@ -57,8 +59,15 @@ type Hasil = {
   tujuan: Record<string, string>;
 };
 
-export default function KartuBelajar({ data }: { data: DataDashboard }) {
+export default function KartuBelajar({
+  data,
+  onBerubah,
+}: {
+  data: DataDashboard;
+  onBerubah: () => void | Promise<unknown>;
+}) {
   const router = useRouter();
+  const [aiTujuan, setAiTujuan] = useState(false);
   const { session } = useAuth();
   const idUser = session?.user.id;
   const [hasil, setHasil] = useState<Hasil | null>(null);
@@ -149,7 +158,7 @@ export default function KartuBelajar({ data }: { data: DataDashboard }) {
 
     return (
       <Pressable
-        onPress={() => router.navigate("/belajar" as never)}
+        onPress={() => router.push(`/tujuan/${s.goal_id}` as never)}
         style={[s2.baris, selesai && { opacity: 0.75 }]}
       >
         <Text
@@ -241,6 +250,22 @@ export default function KartuBelajar({ data }: { data: DataDashboard }) {
   return (
     <PanelKartu judul="Belajar" sub="Sesi hari ini dan terdekat" rute="/belajar">
       {isi}
+      <Pressable
+        onPress={() => setAiTujuan(true)}
+        accessibilityRole="button"
+        style={s2.tombolAi}
+      >
+        <IkonKilau warna={C.snow} />
+        <Text style={s2.teksAi}>Tambah tujuan dengan AI</Text>
+      </Pressable>
+      <FormTujuanAI
+        terbuka={aiTujuan}
+        onTutup={() => setAiTujuan(false)}
+        onTersimpan={async (goalId) => {
+          await onBerubah();
+          if (goalId) router.push(`/tujuan/${goalId}` as never);
+        }}
+      />
     </PanelKartu>
   );
 }
@@ -258,4 +283,16 @@ const s2 = StyleSheet.create({
   judulBaris: { fontSize: 14, fontWeight: "500", color: C.snow },
   subBaris: { marginTop: 4, fontSize: 12, color: C.mist },
   kananBawah: { marginTop: 12, alignItems: "flex-end" },
+  tombolAi: {
+    marginTop: 8,
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: C.line,
+  },
+  teksAi: { fontSize: 14, fontWeight: "600", color: C.snow },
 });

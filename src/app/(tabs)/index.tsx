@@ -66,7 +66,7 @@ export default function Beranda() {
           <Banner data={data} namaSapaan={namaSapaan} />
           <KartuTugas data={data} />
           <KartuJadwal data={data} />
-          <KartuBelajar data={data} />
+          <KartuBelajar data={data} onBerubah={muat} />
           <KartuAnggaran data={data} />
           <KartuIde data={data} />
           <KartuSkorRingkas data={data} />
