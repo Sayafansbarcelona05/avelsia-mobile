@@ -17,6 +17,7 @@ import FormHapusAkun from "../components/pengaturan/form-hapus-akun";
 import FormKataSandi from "../components/pengaturan/form-kata-sandi";
 import { FormAI, FormZona } from "../components/pengaturan/form-preferensi";
 import FormUsername from "../components/pengaturan/form-username";
+import KartuPenggunaan from "../components/pengaturan/kartu-penggunaan";
 import KartuPerangkat from "../components/pengaturan/kartu-perangkat";
 import { toast, WadahToast } from "../components/toast";
 import { useAuth } from "../lib/auth";
@@ -303,6 +304,8 @@ export default function Pengaturan() {
           <View style={s.garis} />
           <Baris label="Bahasa" nilai="Indonesia" />
         </Kartu>
+
+        <KartuPenggunaan />
 
         <KartuPerangkat zona={profil.zona} />
 
