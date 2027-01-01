@@ -28,6 +28,7 @@ import { toast, WadahToast } from "../components/toast";
 import { useAset } from "../lib/aset";
 import { hapusTransaksi } from "../lib/aset-aksi";
 import { buatFormatUang } from "../lib/format";
+import { useHargaLive } from "../lib/harga-live";
 import { ambilKursPasar, kursBasi } from "../lib/kurs";
 import { usePrivasi } from "../lib/privasi";
 
@@ -59,6 +60,8 @@ export default function Aset() {
     }, [muat])
   );
 
+  // Harga berubah sendiri selama layar ini terbuka
+  const live = useHargaLive(muat);
   // Kurs otomatis: kalau lebih dari 60 menit, ambil dari pasar lewat web
   const [kursMemuat, setKursMemuat] = useState(false);
   const [kursGagal, setKursGagal] = useState(false);
@@ -193,13 +196,13 @@ export default function Aset() {
         >
           {/* Judul */}
           <View style={{ gap: 6 }}>
-            {terbaru ? (
-              <View style={s.barisLive}>
-                <View style={s.titikLive} />
-                <Text style={s.teksLive}>Live</Text>
+            <View style={s.barisLive}>
+              <View style={[s.titikLive, !live && s.titikMati]} />
+              <Text style={s.teksLive}>{live ? "Live" : "Menyambung…"}</Text>
+              {terbaru ? (
                 <Text style={s.kecil}>· harga terakhir {lalu(terbaru)}</Text>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
             {data.kurs || kursMemuat || kursGagal ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
                 <Text style={s.kecil}>
@@ -397,6 +400,7 @@ const s = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: C.aqua,
   },
+  titikMati: { backgroundColor: C.mist, opacity: 0.5 },
   teksLive: { fontSize: 12, fontWeight: "600", color: C.snow },
   kartuPolos: {
     padding: 20,
